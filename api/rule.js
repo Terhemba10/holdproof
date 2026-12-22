@@ -44,7 +44,8 @@ export default endpoint({
       },
     });
     timed('rule search total', started);
-    if (rule.found) await writeRule(keys, rule, hit.key);
+    // A proven monthly figure is worth keeping too. A result with no figure is not stored.
+    if (rule.found || rule.partial) await writeRule(keys, rule, hit.key);
     return answer(rule, false);
   },
 });

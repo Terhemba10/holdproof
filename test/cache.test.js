@@ -19,6 +19,7 @@ const GENERAL = 'You need £1,529 per month in London, for up to 9 months.';
 let page = GENERAL;
 let aiCalls = 0;
 let appliesToEveryone = true;
+let unknownMonths = false;
 const realFetch = globalThis.fetch;
 const realError = console.error;
 const reply = (data, status = 200) => new Response(JSON.stringify(data), { status });
@@ -28,7 +29,7 @@ async function fakeFetch(input, init = {}) {
   if (url.hostname === '127.0.0.1') return realFetch(input, init);
   if (url.hostname === 'api.tavily.com') return reply({ results: [{ url: 'https://www.gov.uk/student-visa/money', title: 'Money', raw_content: page }] });
   aiCalls += 1;
-  const answer = { found: true, appliesToEveryone, currency: 'GBP', cryptoStance: 'not_stated', holdingPeriodDays: 0, components: [{ label: 'Living costs', amount: 1529, period: 'month', months: 9, sourceIndex: 0, quote: GENERAL }] };
+  const answer = { found: true, appliesToEveryone, currency: 'GBP', cryptoStance: 'not_stated', holdingPeriodDays: 0, components: [{ label: 'Living costs', amount: 1529, period: 'month', months: unknownMonths ? undefined : 9, sourceIndex: 0, quote: GENERAL }] };
   return reply({ status: 'completed', steps: [{ type: 'model_output', content: [{ type: 'text', text: JSON.stringify(answer) }] }] });
 }
 
@@ -119,6 +120,26 @@ test('Check again is blocked for an hour, then costs one search and refreshes th
   assert.equal(aiCalls, 2);
   assert.equal(await used(), 2);
   assert.equal((await check()).data.rule.checkedAt, again.data.rule.checkedAt);
+});
+
+test('a proven monthly figure is cached; a result with no figure is not', async () => {
+  page = 'Students need £1,529 per month in London.';
+  const first = await check();
+  assert.equal(first.status, 200);
+  await check();
+  assert.equal(aiCalls, 2, 'nothing proven, so nothing stored');
+  resetStore();
+  aiCalls = 0;
+  page = GENERAL;
+  unknownMonths = true;
+  try {
+    const partial = await check();
+    assert.equal(partial.data.rule.partial, true);
+    assert.equal((await check()).data.cached, true);
+    assert.equal(aiCalls, 1);
+  } finally {
+    unknownMonths = false;
+  }
 });
 
 test('cachedOnly never starts a search', async () => {

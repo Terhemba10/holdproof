@@ -122,28 +122,39 @@ export function quoteBlock(item) {
 export const supportLine = (checkedAt) =>
   `Supporting evidence, not official proof. Confirm on the official page linked here. Last checked: ${checkedAt ? moment(checkedAt) : 'not recorded'}.`;
 
-export const scopeText = (scope) =>
+export const scopeText = (scope, reason) =>
   scope === 'shared'
     ? 'Shared rule: the passages we used mention no condition for a particular nationality, residence or group.'
-    : 'Kept for your case: the official pages mention conditions for some nationalities, residents or groups, or we could not rule that out.';
+    : `Kept for your nationality and residence: ${reason || 'we could not rule out a condition for some nationalities, residents or groups'}.`;
+
+const TAGS = { used: 'used', superseded: 'superseded', later: 'applies after your date', differs: 'also published' };
+export const figureTag = (f) => `${TAGS[f.status]}${f.higher ? ', highest' : ''}`;
+
+export const figuresNote = (figures) =>
+  figures.some((f) => f.status === 'differs')
+    ? 'These official pages disagree and their dates do not settle it. All are shown. The figure marked "used" is the one in our total.'
+    : 'The figure marked "used" goes by the dates on the official pages. The others are shown so you can check.';
 
 export function ruleDetails(rule) {
   const parts = [];
   if (rule.found) {
     parts.push(h('p', { class: 'amount' }, money(rule.amount, rule.currency)));
-    if (rule.lowerAmount) parts.push(h('p', {}, `Higher total shown above. With the lower figure the total would be ${money(rule.lowerAmount, rule.currency)}.`));
+    if (rule.lowerAmount) parts.push(h('p', {}, `With the lowest figure the pages publish, the total would be ${money(rule.lowerAmount, rule.currency)}.`));
+  } else if (rule.partial) {
+    if (rule.perMonth) parts.push(h('p', { class: 'amount' }, `${money(rule.perMonth, rule.currency)} a month`));
+    parts.push(h('p', { class: 'notice notice-warn' }, 'The official page gives a monthly figure, but we could not confirm how many months of it you must show. We give no total: check the official page.'));
   } else {
     parts.push(h('p', { class: 'notice notice-warn' }, 'No official page we checked supports an amount for this case, so we are not giving one. Check the government website of your destination.'));
   }
   for (const c of rule.components || []) {
     const per = c.period === 'total' ? '' : ` per ${c.period}${c.months ? `, for ${c.months} months` : ''}`;
     if (c.figures) {
-      parts.push(h('h3', {}, `${c.label}: official pages disagree`), h('p', { class: 'notice notice-warn' }, 'These official pages give different figures. Both are shown. The total above uses the higher one, so that you do not come up short.'));
-      for (const f of c.figures) parts.push(h('p', { class: 'figure' }, h('strong', {}, `${money(f.amount, rule.currency)}${per}`), f.higher ? ' (higher)' : ' (lower)'), quoteBlock(f));
+      parts.push(h('h3', {}, `${c.label}: official pages give different figures`), h('p', { class: 'notice notice-warn' }, figuresNote(c.figures)));
+      for (const f of c.figures) parts.push(h('p', { class: 'figure' }, h('strong', {}, `${money(f.amount, rule.currency)}${per}`), ` (${figureTag(f)})`), quoteBlock(f));
     } else {
       parts.push(h('h3', {}, `${c.label}: ${money(c.amount, rule.currency)}${per}`), quoteBlock(c));
     }
-    if (c.monthsQuote && c.monthsQuote !== c.quote) parts.push(quoteBlock({ ...c, quote: c.monthsQuote }));
+    if (c.monthsQuote && c.monthsQuote !== c.quote) parts.push(quoteBlock({ ...c, ...c.monthsFrom, quote: c.monthsQuote }));
   }
   if (rule.holding?.days) parts.push(h('h3', {}, `Money must be held for ${rule.holding.days} days`), quoteBlock(rule.holding));
   if (rule.found) parts.push(h('p', { class: 'muted' }, 'This is the amount we could prove from the quotes, for one adult. Course fees, travel or dependants may be extra: read the official page.'));
@@ -151,8 +162,9 @@ export function ruleDetails(rule) {
   if (rule.crypto.stance === 'accepted') parts.push(h('p', {}, 'An official page says crypto can count.'), quoteBlock(rule.crypto));
   else if (rule.crypto.stance === 'not_accepted') parts.push(h('p', {}, 'An official page says crypto does not count.'), quoteBlock(rule.crypto));
   else parts.push(h('p', {}, 'The official pages we checked do not say crypto counts, so plan on having the money in a bank account.'));
-  if (rule.problems?.length) parts.push(h('ul', { class: 'notice notice-warn' }, rule.problems.map((p) => h('li', {}, p))));
-  if (rule.scope) parts.push(h('p', { class: 'muted' }, scopeText(rule.scope)));
+  // The months caveat is already shown above a monthly figure.
+  if (rule.problems?.length && !rule.partial) parts.push(h('ul', { class: 'notice notice-warn' }, rule.problems.map((p) => h('li', {}, p))));
+  if (rule.scope) parts.push(h('p', { class: 'muted' }, scopeText(rule.scope, rule.scopeReason)));
   parts.push(h('p', { class: 'support' }, supportLine(rule.checkedAt)));
   return parts;
 }

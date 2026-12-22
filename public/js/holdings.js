@@ -8,7 +8,7 @@ function renderCase() {
   const { case: input, rule } = load();
   $('case-summary').replaceChildren(
     input && rule
-      ? h('p', { class: 'notice' }, `${caseText(input)} ${rule.found ? `Required: ${money(rule.amount, rule.currency)}${rule.lowerAmount ? ' (the higher of two official figures)' : ''}.` : 'No supported amount was found.'} `, h('a', { href: '/check' }, 'Change'))
+      ? h('p', { class: 'notice' }, `${caseText(input)} ${rule.found ? `Required: ${money(rule.amount, rule.currency)}.` : rule.perMonth ? `Monthly figure: ${money(rule.perMonth, rule.currency)}. Number of months not confirmed.` : 'No total could be confirmed.'} `, h('a', { href: '/check' }, 'Change'))
       : h('p', { class: 'notice notice-warn' }, 'You have not checked a money rule yet. ', h('a', { href: '/check' }, 'Start with the Readiness Check'), ' so we can compare your balances with it.'),
   );
   if (rule?.found) $('bank-label').textContent = `Money already in your bank, in ${rule.currency} (optional)`;

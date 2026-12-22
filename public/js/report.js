@@ -8,7 +8,7 @@ const HEADLINES = {
   convert: ['warn', 'Not ready yet: convert crypto to bank money', 'Your crypto is enough, but it needs to be in a bank account.'],
   short: ['bad', 'Not ready: you are short', 'What you showed does not cover the requirement.'],
   too_late: ['bad', 'Not enough time for this application date', 'The holding period cannot be met by the date you chose.'],
-  no_rule: ['warn', 'No result: no supported amount', 'No official page we checked supports an amount, so we do not judge your readiness. Your balances are listed below.'],
+  no_rule: ['warn', 'No result: no confirmed total', 'We could not confirm a total from the official pages, so we do not judge your readiness. Your balances are listed below.'],
   no_rate: ['warn', 'No result: currency not available', 'We could not convert your balances into the currency of the rule.'],
 };
 

@@ -64,7 +64,9 @@ Open http://localhost:3200.
 - CoinStats API: wallet balances, exchange balances, coin data and currency rates.
 - Tavily: web search and page text. Google Gemini (Interactions API, `store: false`): reading the pages. Each model gets one try; if it is slow or overloaded, `gemini-3.6-flash` and then `gemini-3.5-flash-lite` are tried.
 - For Australian study visas the amount is set in law, so legislation.gov.au is searched too and read in full.
-- If another official page gives a different monthly or yearly figure for the same requirement, both are shown with their sources and dates, the higher one is marked, and the total uses the higher one.
+- If other official pages give a different monthly or yearly figure for the same requirement, all are shown with sources and dates. The total uses the highest, unless a lower one has a newer "applies from" date. Older figures are marked superseded; figures starting after the application date are not used.
+- A monthly figure whose number of months no page states is shown per month, with no total.
+- Dates are read in English and French. France gets an extra search of service-public.gouv.fr and Campus France (the state agency for foreign students).
 - Each figure shows the "last updated" or "applies from" date written on its page, or says there is none.
 - Currency rates come from CoinStats; QAR, OMR and JOD use their official US dollar pegs.
 - HMAC-SHA256 signed tokens carry the rule, balances and report between steps, so the browser cannot change them.
@@ -85,7 +87,7 @@ At 09:00 UTC, after Google's quota resets, `/api/warm` researches up to 6 popula
 
 ## The old 15 percent rule
 
-The first version silently replaced a figure with one up to 15% higher from another official page. It was needed for one real case: UK student living costs in London, where two gov.uk pages gave different monthly amounts because one had not been updated. It was removed because it hid the disagreement. Now both are shown.
+The first version silently replaced a figure with one up to 15% higher from another official page. It was needed for one real case: UK student living costs in London, where two gov.uk pages gave different monthly amounts because one had not been updated. It was removed because it hid the disagreement. Now every figure is shown, with the one used marked.
 
 ## Redis
 
@@ -108,8 +110,8 @@ The database may be shared: every key starts with `holdproof:` and expires (coun
 - A stored rule is reused for any application date in the same month, for up to 72 hours.
 - The person-specific check reads words. A condition worded in a way it does not know could be shared by mistake.
 - The warm-up only helps visitors applying in the month it searched for.
-- Disagreements are found only for monthly and yearly living-cost or place-named figures that are within 30% below to 40% above. Totals and fees are not compared.
-- Dates are recognised in English only.
+- Disagreements are found only for monthly and yearly living-cost or place-named figures between 40% below and 60% above the one first found. Totals and fees are not compared.
+- Dates are recognised in English and French only, and a date is taken from the text near the figure, so check it on the page.
 - The progress message is timed in the browser; the server does not report its steps.
 
 ## How AI is used

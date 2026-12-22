@@ -2,7 +2,7 @@ import { h, link, api, loading, fail, empty, money, day, moment, caseText, facts
 
 const form = document.getElementById('verify-form');
 const output = document.getElementById('verify-result');
-const VERDICTS = { ready: 'Ready', convert: 'Needs to convert crypto to bank money', short: 'Short', too_late: 'Not enough time', no_rule: 'No supported amount', no_rate: 'No result' };
+const VERDICTS = { ready: 'Ready', convert: 'Needs to convert crypto to bank money', short: 'Short', too_late: 'Not enough time', no_rule: 'No confirmed total', no_rate: 'No result' };
 const CRYPTO = { accepted: 'Official page says crypto counts', not_accepted: 'Official page says crypto does not count', not_stated: 'Official pages do not say crypto counts' };
 
 export function tokenFrom(text) {
@@ -27,7 +27,7 @@ function show({ status, report }) {
         ['Issued', moment(new Date(report.iat * 1000).toISOString())],
         ['Expires', day(new Date(report.exp * 1000).toISOString())],
         ['Case', caseText(report.case)],
-        ['Required', report.rule.amount ? m(report.rule.amount) : 'No supported amount'],
+        ['Required', report.rule.amount ? m(report.rule.amount) : report.rule.perMonth ? `${m(report.rule.perMonth)} a month, number of months not confirmed` : 'No confirmed total'],
         ['Crypto rule', CRYPTO[report.rule.crypto]],
         ['Result', VERDICTS[r.verdict]],
         r.crypto === null ? null : ['Crypto held', m(r.crypto)],
