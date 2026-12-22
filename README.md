@@ -70,7 +70,16 @@ Open http://localhost:3200.
 
 3 new rule searches per visitor and 12 for the whole site per UTC day. Cached routes (24 hours) do not count. Counters live in Upstash Redis; on your computer they are in memory. Without storage or `IP_SALT`, the live site refuses new searches rather than run them uncounted.
 
-Weaknesses: a new network and cleared cookies give a visitor three more; a few visitors can use up the site total; a cached answer ignores the application date; Google resets its quota on its own clock, not at 00:00 UTC.
+A search whose AI call fails is not counted. The Redis database may be shared: every key starts with `holdproof:` and expires (counters after 26 hours, cached rules after 24), and only GET, MGET, SET and INCRBY are used.
+
+## Known limits
+
+- The free Redis allowance (500,000 commands a month) may be shared with another project.
+- Changing network and clearing cookies gives a visitor extra searches.
+- A daily cap of 10 can be used up by a few visitors.
+- Google's free quota resets at around 11:00 AM GMT+3 (08:00 UTC), not at midnight, so one Google day can see more searches than the cap.
+- Failed searches are not counted, but they may still have used Google's quota.
+- A cached rule ignores the application date for up to 24 hours.
 
 ## How AI is used
 

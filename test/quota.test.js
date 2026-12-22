@@ -1,6 +1,7 @@
 // Daily limits: visitor, site, cache, reset, hashing and messages.
 import { test, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
 import { createApp } from '../scripts/dev-server.js';
 import { resetStore, getStore } from '../lib/store.js';
 import { resetLimits } from '../lib/ratelimit.js';
@@ -133,6 +134,7 @@ test('the raw address is never stored or logged', async () => {
   assert.ok(!JSON.stringify(keys).includes('203.0.113'));
   await reserve(keys);
   assert.equal(await getStore().get(keys.ip), 1);
+  assert.ok(Object.values(keys).slice(1).every((k) => k.startsWith('holdproof:limit:')));
   aiStatus = 503;
   await check(4);
   assert.ok(!logged.join(' ').includes('203.0.113'));
@@ -151,7 +153,7 @@ test('the live site refuses new searches when storage is missing or broken', asy
   try {
     const missing = await check(0);
     assert.equal(missing.status, 503);
-    assert.equal(missing.data.error, 'We cannot run new checks right now. Please try again later.');
+    assert.equal(missing.data.error, 'The check is temporarily unavailable, please try again later.');
     Object.assign(process.env, { KV_REST_API_URL: 'https://redis.example', KV_REST_API_TOKEN: 't' });
     globalThis.fetch = async (input, init) => (String(input).startsWith('https://redis.example') ? reply({}, 500) : fakeFetch(input, init));
     assert.equal((await check(0)).status, 503);
@@ -164,19 +166,124 @@ test('the live site refuses new searches when storage is missing or broken', asy
   }
 });
 
-test('counters work through the Redis REST interface', async () => {
-  Object.assign(process.env, { KV_REST_API_URL: 'https://redis.example', KV_REST_API_TOKEN: 't' });
+// A stand-in for Upstash that keeps data and remembers every command it was sent.
+function fakeRedis() {
+  const data = new Map();
   const commands = [];
-  globalThis.fetch = async (input, init) => {
-    commands.push([String(input), JSON.parse(init.body), init.headers.Authorization]);
-    return reply([{ result: 2 }, { result: 1 }]);
+  const run = ([name, ...args]) => {
+    commands.push([name, ...args]);
+    if (name === 'GET') return { result: data.get(args[0]) ?? null };
+    if (name === 'MGET') return { result: args.map((k) => data.get(k) ?? null) };
+    if (name === 'SET') {
+      if (!args.includes('NX') || !data.has(args[0])) data.set(args[0], String(args[1]));
+      return { result: 'OK' };
+    }
+    if (name === 'INCRBY') {
+      data.set(args[0], String(Number(data.get(args[0]) || 0) + args[1]));
+      return { result: Number(data.get(args[0])) };
+    }
+    return { error: 'unexpected command' };
   };
+  const fetch = async (input, init) => {
+    if (!String(input).startsWith('https://redis.example')) return fakeFetch(input, init);
+    const body = JSON.parse(init.body);
+    return reply(Array.isArray(body[0]) ? body.map(run) : run(body));
+  };
+  return { data, commands, fetch };
+}
+
+async function withRedis(work) {
+  const redis = fakeRedis();
+  Object.assign(process.env, { VERCEL: '1', KV_REST_API_URL: 'https://redis.example', KV_REST_API_TOKEN: 't' });
+  globalThis.fetch = redis.fetch;
   try {
-    assert.equal(await getStore().add('k', 1, 60), 2);
-    assert.deepEqual(commands[0], ['https://redis.example/pipeline', [['INCRBY', 'k', 1], ['EXPIRE', 'k', 60]], 'Bearer t']);
+    await work(redis);
   } finally {
     globalThis.fetch = fakeFetch;
-    delete process.env.KV_REST_API_URL;
-    delete process.env.KV_REST_API_TOKEN;
+    for (const name of ['VERCEL', 'KV_REST_API_URL', 'KV_REST_API_TOKEN']) delete process.env[name];
   }
+}
+
+const counts = (redis) => [...redis.data].filter(([k]) => k.includes(':limit:')).map(([, v]) => Number(v));
+
+test('every Redis key has the holdproof prefix and an expiry, using few commands', async () => {
+  await withRedis(async (redis) => {
+    const first = await check(0);
+    assert.equal(first.status, 200);
+    assert.equal(redis.commands.length, 9, 'a new search');
+    await check(0, { cookie: first.cookie });
+    assert.equal(redis.commands.length, 10, 'a cache hit is one command');
+    await check(1, { cookie: first.cookie });
+    await check(2, { cookie: first.cookie });
+    assert.equal((await check(3, { cookie: first.cookie })).status, 429);
+    aiStatus = 503;
+    await check(4, { ip: '192.0.2.50' });
+    for (const [name, ...args] of redis.commands) {
+      assert.ok(['GET', 'MGET', 'SET', 'INCRBY'].includes(name), name);
+      const keys = name === 'MGET' ? args : [args[0]];
+      for (const key of keys) assert.ok(key.startsWith('holdproof:'), key);
+      if (name === 'SET') assert.ok(args[args.indexOf('EX') + 1] <= 26 * 3600 && args.includes('EX'), 'expiry');
+    }
+    // Every counter is created with its expiry in the same transaction that counts it.
+    redis.commands.forEach(([name, key], i) => {
+      if (name === 'INCRBY') assert.deepEqual(redis.commands[i - 1].slice(0, 2), ['SET', key]);
+    });
+  });
+});
+
+test('no command that reaches other keys appears anywhere in the code', () => {
+  const root = new URL('..', import.meta.url);
+  for (const folder of ['api', 'lib', 'scripts']) {
+    for (const file of readdirSync(new URL(`${folder}/`, root))) {
+      const text = readFileSync(new URL(`${folder}/${file}`, root), 'utf8');
+      // Redis commands are written in capitals, so ordinary words like "scan the code" do not match.
+      assert.doesNotMatch(text, /FLUSHALL|FLUSHDB|['"`](KEYS|SCAN|DEL|UNLINK|RANDOMKEY)['"`]|redis[^\n]{0,40}\/(flushall|flushdb|keys|scan)\b/, file);
+    }
+  }
+});
+
+test('a failed AI call gives the check back', async () => {
+  await withRedis(async (redis) => {
+    let cookie;
+    for (const status of [503, 500, 429, 400]) {
+      aiStatus = status;
+      const failed = await check(0, { cookie });
+      cookie ||= failed.cookie;
+      assert.equal(failed.status, 503);
+      assert.deepEqual(counts(redis), [0, 0, 0], `after ${status}`);
+    }
+    aiStatus = 200;
+    for (const route of [1, 2, 3]) assert.equal((await check(route, { cookie })).status, 200);
+    assert.deepEqual(counts(redis), [3, 3, 3]);
+  });
+});
+
+test('a timed-out AI call also gives the check back', async () => {
+  await withRedis(async (redis) => {
+    const working = globalThis.fetch;
+    globalThis.fetch = async (input, init) => {
+      if (String(input).includes('generativelanguage')) throw new DOMException('timed out', 'TimeoutError');
+      return working(input, init);
+    };
+    assert.equal((await check(0)).status, 502);
+    assert.deepEqual(counts(redis), [0, 0, 0]);
+  });
+});
+
+test('if Redis is unreachable, new searches stop but readable cached rules are still served', async () => {
+  await withRedis(async () => {
+    await check(0);
+    const working = globalThis.fetch;
+    // Reading works; counting does not.
+    globalThis.fetch = async (input, init) => {
+      if (String(input).startsWith('https://redis.example') && JSON.parse(init.body)[0] !== 'GET') throw new TypeError('unreachable');
+      return working(input, init);
+    };
+    aiCalls = 0;
+    assert.equal((await check(0)).status, 200);
+    const fresh = await check(1);
+    assert.equal(fresh.status, 503);
+    assert.equal(fresh.data.error, 'The check is temporarily unavailable, please try again later.');
+    assert.equal(aiCalls, 0);
+  });
 });
