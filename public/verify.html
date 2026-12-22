@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Verify a report | HoldProof</title>
+  <meta name="description" content="Check that a HoldProof report is genuine and unchanged.">
+  <meta name="color-scheme" content="light">
+  <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/img/favicon.png" type="image/png" sizes="64x64">
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+  <link rel="stylesheet" href="/css/brand.css">
+  <link rel="stylesheet" href="/css/app.css">
+  <script type="module" src="/js/nav.js"></script>
+  <script type="module" src="/js/verify.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="side">
+    <div class="side-top">
+      <a class="brand" href="/"><img src="/logo.svg" alt="HoldProof" class="brand-logo"></a>
+      <button type="button" class="menu-button" id="menu-button" aria-expanded="false" aria-controls="menu">Menu</button>
+    </div>
+    <nav id="menu" aria-label="Main"><ul><li><a href="/">Home</a></li><li><a href="/check">Readiness Check</a></li><li><a href="/holdings">My Holdings</a></li><li><a href="/report">Report</a></li><li><a href="/verify" aria-current="page">Verify</a></li><li><a href="/how-it-works">How It Works</a></li></ul></nav>
+    <p class="side-note">Supporting evidence, not an official proof of funds.</p>
+  </header>
+  <div class="page">
+    <main id="main">
+
+<div class="page-head"><h1>Verify a report</h1><p class="lead">Scan the QR code on a report, or paste its link or code here. Then compare the figures below with the document you were given.</p></div>
+<noscript><p class="notice notice-error">This page needs JavaScript.</p></noscript>
+<form id="verify-form" class="card" novalidate>
+  <label>Report link or code<textarea name="token" rows="3" autocomplete="off" spellcheck="false" required></textarea></label>
+  <p class="actions"><button type="submit" class="button">Verify</button></p>
+</form>
+<div id="verify-result" aria-live="polite"></div>
+    </main>
+    <footer>
+      <p><strong>Built with CoinStats API</strong></p>
+      <p>HoldProof is not endorsed by any government. Its reports are supporting evidence, not an official proof of funds.</p>
+      <p><a href="/how-it-works">How it works</a> <span aria-hidden="true">·</span> <a href="/verify">Verify a report</a></p>
+    </footer>
+  </div>
+</body>
+</html>

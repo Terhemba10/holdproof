@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My Holdings | HoldProof</title>
+  <meta name="description" content="Connect a wallet or exchange to read your balances.">
+  <meta name="color-scheme" content="light">
+  <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/img/favicon.png" type="image/png" sizes="64x64">
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+  <link rel="stylesheet" href="/css/brand.css">
+  <link rel="stylesheet" href="/css/app.css">
+  <script type="module" src="/js/nav.js"></script>
+  <script type="module" src="/js/holdings.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="side">
+    <div class="side-top">
+      <a class="brand" href="/"><img src="/logo.svg" alt="HoldProof" class="brand-logo"></a>
+      <button type="button" class="menu-button" id="menu-button" aria-expanded="false" aria-controls="menu">Menu</button>
+    </div>
+    <nav id="menu" aria-label="Main"><ul><li><a href="/">Home</a></li><li><a href="/check">Readiness Check</a></li><li><a href="/holdings" aria-current="page">My Holdings</a></li><li><a href="/report">Report</a></li><li><a href="/verify">Verify</a></li><li><a href="/how-it-works">How It Works</a></li></ul></nav>
+    <p class="side-note">Supporting evidence, not an official proof of funds.</p>
+  </header>
+  <div class="page">
+    <main id="main">
+
+<div class="page-head"><h1>My Holdings</h1><p class="lead">Add the wallets and exchange accounts you want to count. Spam and illiquid tokens are left out.</p></div>
+<noscript><p class="notice notice-error">This page needs JavaScript.</p></noscript>
+<div id="case-summary"></div>
+<div class="grid-2">
+  <section class="card" aria-labelledby="wallet-title">
+    <h2 id="wallet-title">Wallet</h2>
+    <p>Sign a free message to show you control the wallet. It is not a transaction. The message expires in 10 minutes.</p>
+    <p class="actions">
+      <button type="button" class="button" id="connect-evm">Connect EVM wallet</button>
+      <button type="button" class="button button-second" id="connect-solana">Connect Solana wallet</button>
+    </p>
+    <details id="manual">
+      <summary>Sign somewhere else and paste the signature</summary>
+      <form id="manual-form" novalidate>
+        <label>Wallet type<select name="kind"><option value="evm">EVM</option><option value="solana">Solana</option></select></label>
+        <label>Wallet address<input name="address" autocomplete="off" spellcheck="false" required></label>
+        <p class="actions"><button type="submit" class="button button-second">Create message</button></p>
+      </form>
+      <form id="signature-form" hidden novalidate>
+        <label>Sign exactly this message<textarea id="challenge-text" rows="9" readonly></textarea></label>
+        <p class="actions"><button type="button" class="button button-second" id="copy-message">Copy message</button></p>
+        <label>Signature<textarea name="signature" rows="3" autocomplete="off" spellcheck="false" required></textarea></label>
+        <p class="actions"><button type="submit" class="button">Check signature</button></p>
+      </form>
+    </details>
+    <div id="wallet-status" aria-live="polite"></div>
+  </section>
+  <section class="card" aria-labelledby="exchange-title">
+    <h2 id="exchange-title">Exchange</h2>
+    <p>One account per exchange. Use a <strong>read-only</strong> API key. Turn off trading and withdrawals when you create it, and delete it afterwards.</p>
+    <form id="exchange-form" autocomplete="off" novalidate>
+      <label>Exchange<select name="connectionId" id="exchange-select" disabled><option value="">Loading exchanges…</option></select></label>
+      <div id="exchange-fields"></div>
+      <label class="check"><input type="checkbox" name="consent"> <span>I agree to send this read-only key to HoldProof's server, which passes it to CoinStats once to read my balances. HoldProof does not store it.</span></label>
+      <p class="actions"><button type="submit" class="button">Connect exchange</button></p>
+    </form>
+    <div id="exchange-status" aria-live="polite"></div>
+  </section>
+</div>
+<section aria-labelledby="balances-title">
+  <h2 id="balances-title">Balances</h2>
+  <div id="balances" aria-live="polite"></div>
+</section>
+<section class="card" aria-labelledby="result-title">
+  <h2 id="result-title">Your readiness result</h2>
+  <form id="result-form" novalidate>
+    <label><span id="bank-label">Money already in your bank (optional)</span><input type="number" name="bank" min="0" step="0.01" inputmode="decimal"></label>
+    <p class="hint">You type this yourself, so the report marks it as not verified.</p>
+    <p class="actions"><button type="submit" class="button">Get my result and report</button></p>
+  </form>
+  <div id="result-status" aria-live="polite"></div>
+</section>
+    </main>
+    <footer>
+      <p><strong>Built with CoinStats API</strong></p>
+      <p>HoldProof is not endorsed by any government. Its reports are supporting evidence, not an official proof of funds.</p>
+      <p><a href="/how-it-works">How it works</a> <span aria-hidden="true">·</span> <a href="/verify">Verify a report</a></p>
+    </footer>
+  </div>
+</body>
+</html>

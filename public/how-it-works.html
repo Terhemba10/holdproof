@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How it works | HoldProof</title>
+  <meta name="description" content="How HoldProof finds rules, reads balances, uses AI and signs reports.">
+  <meta name="color-scheme" content="light">
+  <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/img/favicon.png" type="image/png" sizes="64x64">
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+  <link rel="stylesheet" href="/css/brand.css">
+  <link rel="stylesheet" href="/css/app.css">
+  <script type="module" src="/js/nav.js"></script>
+  
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="side">
+    <div class="side-top">
+      <a class="brand" href="/"><img src="/logo.svg" alt="HoldProof" class="brand-logo"></a>
+      <button type="button" class="menu-button" id="menu-button" aria-expanded="false" aria-controls="menu">Menu</button>
+    </div>
+    <nav id="menu" aria-label="Main"><ul><li><a href="/">Home</a></li><li><a href="/check">Readiness Check</a></li><li><a href="/holdings">My Holdings</a></li><li><a href="/report">Report</a></li><li><a href="/verify">Verify</a></li><li><a href="/how-it-works" aria-current="page">How It Works</a></li></ul></nav>
+    <p class="side-note">Supporting evidence, not an official proof of funds.</p>
+  </header>
+  <div class="page">
+    <main id="main">
+
+<div class="page-head"><h1>How It Works</h1><p class="lead">What happens to your information, and where the limits are.</p></div>
+<div class="prose">
+<h2>Finding the money rule</h2>
+<p>Tavily searches the web. Our code then keeps only official government pages for your destination. Google Gemini reads those pages and proposes an amount with a quote. Code checks that each quote appears word for word on the page and contains the amount. Anything that fails is dropped. If nothing passes, we tell you that no official page supported an answer.</p>
+<h2>Reading your balances</h2>
+<p>A wallet signature shows you control the key for an address. It does not show your legal name. For exchanges you give a read-only API key after consenting. It is used once to ask CoinStats for balances and is never stored or logged. Balances come from the CoinStats API.</p>
+<p>Tokens are ignored if they have no market rank, very little daily trading or a value under one US dollar, or if their name looks like an advert.</p>
+<h2>The calculations</h2>
+<ul>
+<li>Crypto counts towards the requirement only if an official page says so. Otherwise the whole amount must be in a bank.</li>
+<li>When crypto must be converted, we add a 5% margin for price moves and fees.</li>
+<li>The date to convert by is your application date, minus any confirmed holding period, minus 3 days.</li>
+</ul>
+<p>No AI does any money or date arithmetic.</p>
+<h2>Reports and verification</h2>
+<p>The server signs each report. The QR code carries the key figures and the signature, so any change to them is detected. It expires after 7 days. We keep no database of reports. The code checks the figures in the signed data, not the printed page, so compare the two.</p>
+<h2>What HoldProof cannot do</h2>
+<ul>
+<li>It is not an official proof of funds and is not endorsed by any government.</li>
+<li>It cannot show where money came from or how long you have held it.</li>
+<li>Official pages can change or be incomplete. Visa officers decide, not HoldProof.</li>
+<li>Smart contract wallets cannot sign in the way we check.</li>
+<li>Balances are read one at a time, so money moved between your own wallets within the hour could be counted twice.</li>
+<li>A quote proves the page says it, not that the AI picked the right visa category. Read the linked page.</li>
+<li>Exchange rates come from CoinStats. The Qatari riyal, Omani rial and Jordanian dinar are not listed there, so their official US dollar pegs are used.</li>
+<li>Wallets are read on Ethereum, BNB Smart Chain, Base, Polygon, Arbitrum and Solana only.</li>
+</ul>
+<p class="actions"><a class="button" href="/check">Check my readiness</a></p>
+</div>
+    </main>
+    <footer>
+      <p><strong>Built with CoinStats API</strong></p>
+      <p>HoldProof is not endorsed by any government. Its reports are supporting evidence, not an official proof of funds.</p>
+      <p><a href="/how-it-works">How it works</a> <span aria-hidden="true">·</span> <a href="/verify">Verify a report</a></p>
+    </footer>
+  </div>
+</body>
+</html>

@@ -1,0 +1,40 @@
+import { endpoint, UserError } from '../lib/http.js';
+import { sign } from '../lib/tokens.js';
+import { requireString } from '../lib/validate.js';
+import { supportedExchanges, exchangeBalances, coinsByIds, currencyRates } from '../lib/coinstats.js';
+import { cleanHoldings, joinCoinData } from '../lib/holdings.js';
+
+let cache = { at: 0, list: null };
+
+export async function exchangeList() {
+  if (cache.list && Date.now() - cache.at < 36e5) return cache.list;
+  cache = { at: Date.now(), list: await supportedExchanges() };
+  return cache.list;
+}
+
+export default endpoint({
+  name: 'exchange',
+  limit: { max: 6, windowMs: 600000, globalMax: 30 },
+  async handler(body) {
+    if (body.consent !== true) throw new UserError('Tick the consent box before connecting an exchange.');
+    const connectionId = requireString(body.connectionId, 'Exchange', 60);
+    const exchange = (await exchangeList()).find((e) => e.connectionId === connectionId);
+    if (!exchange) throw new UserError('Choose an exchange from the list.');
+    const fields = {};
+    for (const { key, name } of exchange.connectionFields || []) {
+      fields[key] = requireString(body.fields?.[key], name, 2000);
+    }
+    const balances = await exchangeBalances(connectionId, fields);
+    const ids = [...new Set(balances.map((b) => b.coinId))];
+    const [coins, rates] = await Promise.all([ids.length ? coinsByIds(ids) : [], currencyRates()]);
+    const source = {
+      type: 'exchange',
+      kind: connectionId,
+      label: String(exchange.name).slice(0, 40),
+      id: `exchange:${connectionId}`,
+      checkedAt: new Date().toISOString(),
+      ...cleanHoldings(joinCoinData(balances, coins)),
+    };
+    return { source, rates, token: sign('balance', source, 3600) };
+  },
+});
