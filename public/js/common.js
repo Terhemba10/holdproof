@@ -171,6 +171,8 @@ export function ruleDetails(rule) {
       ? 'There is no single fixed official amount for this case, so we give none. The official page says:'
       : 'We found no fixed amount on the official pages we read, so we give none. They say what your money must cover:';
     parts.push(h('p', { class: 'notice notice-warn' }, lead), quoteBlock(rule.noFixedAmount));
+  } else if (rule.candidates?.length) {
+    parts.push(h('p', { class: 'notice notice-warn' }, 'We could not confirm which figure applies to your case, so we give no total. These sentences are on official pages, word for word:'), ...rule.candidates.map((c) => quoteBlock(c)));
   } else {
     parts.push(h('p', { class: 'notice notice-warn' }, 'No official page we checked supports an amount for this case, so we are not giving one. Check the government website of your destination.'));
   }
@@ -192,7 +194,7 @@ export function ruleDetails(rule) {
   else parts.push(h('p', {}, 'The official pages we checked do not say crypto counts, so plan on having the money in a bank account.'));
   // The months caveat is already shown above a monthly figure.
   if (rule.problems?.length && !rule.partial) parts.push(h('ul', { class: 'notice notice-warn' }, rule.problems.map((p) => h('li', {}, p))));
-  if (rule.scope) parts.push(h('p', { class: 'muted' }, scopeText(rule.scope, rule.scopeReason)));
+  if (rule.scope && (rule.found || rule.partial)) parts.push(h('p', { class: 'muted' }, scopeText(rule.scope, rule.scopeReason)));
   parts.push(h('p', { class: 'support' }, supportLine(rule.verifiedAt || rule.checkedAt)));
   return parts;
 }

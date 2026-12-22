@@ -75,7 +75,7 @@ Open http://localhost:3200.
 
 ## Daily limits
 
-5 new rule searches per visitor, told apart by a signed cookie (`VISITOR_DAILY_LIMIT`), 10 per internet address (`NETWORK_DAILY_LIMIT`) and `DAILY_AI_CAP` for the whole site per UTC day. A search whose AI call fails is not counted. Without storage or `IP_SALT`, the live site refuses new searches rather than run them uncounted.
+5 new rule searches per visitor, told apart by a signed cookie (`VISITOR_DAILY_LIMIT`), 10 per internet address (`NETWORK_DAILY_LIMIT`) and `DAILY_AI_CAP` for the whole site per UTC day. A search whose AI call fails is not counted. One that ends with no amount is given back to the visitor and their address but still counts toward the site cap. Without storage or `IP_SALT`, the live site refuses new searches rather than run them uncounted.
 
 ## Shared and stored rules
 
@@ -84,7 +84,8 @@ A rule with a proven figure (or a quoted "no fixed amount") is stored under dest
 - Stored for at most 24 hours, never past 31 December (UTC).
 - After 6 hours the cited pages are read again with Tavily extract, without AI, and each quote must still be there. A vanished quote starts a fresh search, counted toward the site cap only. If the pages cannot be read, the stored answer is shown with a note and its date.
 - The copy saved in the browser tab follows the same rules.
-- "Check again now" spends one check and is blocked for an hour after a search.
+- "Check again now" is blocked for an hour after a search that gave an amount. After one that gave none it can be used at once.
+- If the reader picks no amount but official pages carry money figures about living costs or required funds, those passages are read once more, within the same time budget. If there is still no amount, up to three of the sentences are shown word for word, with no total, and nothing is stored.
 
 ## Daily warm-up (currently off)
 

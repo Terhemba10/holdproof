@@ -19,13 +19,14 @@ const clock = (ms) => new Date(ms).toISOString().slice(11, 16);
 
 function refreshControls(input, rule) {
   const open = Date.parse(rule.checkedAt) + HOUR;
-  const waiting = Date.now() < open;
+  const amount = rule.found || rule.partial;
+  const waiting = amount && Date.now() < open;
   const status = h('div', { 'aria-live': 'polite' });
   const again = h('button', { type: 'button', class: 'button button-second', disabled: waiting }, 'Check again now');
   again.addEventListener('click', () => search({ ...input, refresh: true }, again, status));
   const note = waiting
     ? `Checked less than an hour ago. You can check again after ${clock(open)} UTC.`
-    : 'Searches the official pages again. It uses one of your free checks.';
+    : `Searches the official pages again. ${amount ? 'It uses one of your free checks.' : 'A check that finds no amount does not use up one of your free checks.'}`;
   return h('div', {}, h('p', { class: 'actions' }, again), h('p', { class: 'muted' }, note), status);
 }
 
