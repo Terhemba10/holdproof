@@ -226,7 +226,7 @@ test('the warm-up stops at two when searches are slow, and at a quota error', as
 test('the warm-up never shares a person-specific rule', async () => {
   await warmUp({ find: searching('person'), generate: async () => ({}) });
   const month = new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 7);
-  assert.equal(await getStore().get(`holdproof:rule:GB:study:${month}`), null);
+  assert.equal(await getStore().get(`holdproof:rule:v2:GB:study:${month}`), null);
 });
 
 test('the warm-up endpoint needs the cron secret', async () => {

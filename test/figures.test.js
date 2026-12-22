@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { checkExtraction, findSources } from '../lib/rules.js';
+import { ruleKeys } from '../lib/cache.js';
 import { effectiveDate, pageUpdated, toIso } from '../lib/dates.js';
 import { isOfficialUrl } from '../lib/official.js';
 import { figureTag, figuresNote, scopeText } from '../public/js/common.js';
@@ -105,4 +106,58 @@ test('France gets one extra search on its public service site', async () => {
   });
   assert.equal(calls.length, 3);
   assert.ok(calls.some((d) => d?.join() === 'service-public.gouv.fr,campusfrance.org'));
+});
+
+// The live result of 22 December: a bare sentence in an undated PDF, and the national
+// page returned by search as its "download as PDF" link.
+const GUIDE = { url: 'https://www.usa.campusfrance.org/system/files/medias/documents/2026-08/Student%20Visa%20Guide.pdf', title: 'Guide', text: 'Monthly living expenses\nThe French government considers this threshold to be €877.50 per month.' };
+const WRAPPED = 'Vous devez pouvoir justifier de ressources\nau moins égales à 891,8 €\npar mois.\nVérifié le 18 décembre 2026';
+const labelled = (page, amount, quote) => ({ ...raw(page, amount, quote), components: [{ label: 'Monthly living expenses', amount, period: 'month', sourceIndex: 0, quote }] });
+const guideQuote = 'The French government considers this threshold to be €877.50 per month.';
+
+test('a bare quote is still compared, even when the other page breaks the sentence over lines', () => {
+  const result = checkExtraction(labelled(GUIDE, 877.5, guideQuote), [GUIDE, { ...NATIONAL, text: WRAPPED }], 'FR', '2026-12-22');
+  assert.equal(result.perMonth, 891.8);
+  assert.deepEqual(summary(result), [[891.8, 'used'], [877.5, 'superseded']]);
+  assert.equal(result.components[0].url, NATIONAL.url);
+});
+
+test('a recently verified page beats an undated document, even a higher one', () => {
+  const lower = { ...NATIONAL, text: 'Vous devez justifier de ressources de 850 € par mois.\nVérifié le 18 décembre 2026' };
+  const result = checkExtraction(labelled(GUIDE, 877.5, guideQuote), [GUIDE, lower], 'FR', '2026-12-22');
+  assert.equal(result.perMonth, 850);
+  assert.deepEqual(summary(result), [[850, 'used'], [877.5, 'superseded']]);
+});
+
+test("the national page's PDF download link is read as the page itself", async () => {
+  const link = `https://www.service-public.gouv.fr:443/telecharger-pdf?path=${Buffer.from(NATIONAL.url).toString('base64')}`;
+  const found = await findSources(
+    { destination: 'FR', nationality: 'NG', residence: 'QA', purpose: 'study', applicationDate: '2026-12-22' },
+    async () => [{ url: link, title: 't', text: 'cut' }],
+    async (url) => `text of ${url}`,
+  );
+  assert.deepEqual(found.map((p) => [p.url, p.text]), [[NATIONAL.url, `text of ${NATIONAL.url}`]]);
+});
+
+const scopeOf = (sentence) => {
+  const quote = 'You must have at least € 1,130.77 per month.';
+  const source = { url: 'https://ind.nl/x', title: 't', text: `${quote}\n${sentence}` };
+  return checkExtraction(raw(source, 1130.77, quote), [source], 'NL').scope;
+};
+
+test('wording about visas does not tie a rule to a nationality', () => {
+  for (const sentence of ['You are the sponsor for a short stay (Schengen visa or visa-exempt period)', 'Nationals of Japan are exempt from the visa requirement.', 'Vous êtes dispensé du VLS-TS si vous êtes entré régulièrement en France.', 'Family situation foreign national: single']) {
+    assert.equal(scopeOf(sentence), 'shared', sentence);
+  }
+});
+
+test('the same words about the money still do', () => {
+  for (const sentence of ['Visa-exempt nationals do not need to show these funds.', 'Citizens of Japan are exempt.', "Cette condition de ressources ne s'applique pas si vous avez réussi le concours.", 'Si vous êtes boursier : justificatif.', 'Les ressortissants algériens ont un montant différent.']) {
+    assert.equal(scopeOf(sentence), 'person', sentence);
+  }
+});
+
+test('rules stored before this change are no longer read', () => {
+  const keys = ruleKeys({ destination: 'FR', purpose: 'study', applicationDate: '2026-12-22', nationality: 'NG', residence: 'QA' });
+  assert.deepEqual(Object.values(keys), ['holdproof:rule:v2:FR:study:2026-12', 'holdproof:rule:v2:FR:study:2026-12:NG:QA']);
 });

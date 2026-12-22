@@ -9,7 +9,7 @@ import { visitorKeys, ensureAllowed, reserve } from '../lib/quota.js';
 import { network } from '../lib/visitor.js';
 import { localReset } from '../public/js/common.js';
 
-for (const name of ['VERCEL', 'DAILY_AI_CAP', 'VISITOR_DAILY_LIMIT', 'CRON_SECRET', 'KV_REST_API_URL', 'KV_REST_API_TOKEN', 'UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN']) delete process.env[name];
+for (const name of ['VERCEL', 'DAILY_AI_CAP', 'VISITOR_DAILY_LIMIT', 'NETWORK_DAILY_LIMIT', 'CRON_SECRET', 'KV_REST_API_URL', 'KV_REST_API_TOKEN', 'UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN']) delete process.env[name];
 Object.assign(process.env, {
   REPORT_SECRET: 'test-secret-that-is-long-enough-for-hmac-use-0123',
   IP_SALT: 'test-salt-long-enough-0123456789',
@@ -64,12 +64,12 @@ beforeEach(() => {
 });
 
 const ROUTES = ['NG', 'GH', 'KE', 'IN', 'PK', 'EG'];
-async function check(route, { ip = '203.0.113.7', cookie } = {}) {
+async function check(route, { ip = '203.0.113.7', cookie, date = '2027-09-01' } = {}) {
   resetLimits();
   const res = await realFetch(`${base}/api/rule`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-real-ip': ip, ...(cookie ? { Cookie: cookie } : {}) },
-    body: JSON.stringify({ nationality: ROUTES[route], residence: 'QA', destination: 'GB', purpose: 'study', applicationDate: '2027-09-01' }),
+    body: JSON.stringify({ nationality: ROUTES[route], residence: 'QA', destination: 'GB', purpose: 'study', applicationDate: date }),
   });
   return { status: res.status, data: await res.json(), cookie: res.headers.get('set-cookie')?.split(';')[0] };
 }
@@ -95,12 +95,19 @@ test('VISITOR_DAILY_LIMIT changes the limit', async () => {
   }
 });
 
-test('clearing the cookie or changing address alone does not give more checks', async () => {
-  const { cookie } = await check(0);
-  for (const route of [1, 2, 3, 4]) await check(route, { cookie });
-  assert.equal((await check(5)).status, 429, 'same address, no cookie');
-  assert.equal((await check(5, { ip: '198.51.100.9', cookie })).status, 429, 'same cookie, new address');
-  assert.equal((await check(5, { ip: '198.51.100.9' })).status, 200);
+test('a new visitor on the same network has their own five, up to ten between them', async () => {
+  const first = await check(0);
+  for (const route of [1, 2, 3, 4]) await check(route, { cookie: first.cookie });
+  const person = await check(5, { cookie: first.cookie });
+  assert.equal(person.data.error, 'You have used 5 of 5 free checks today. They reset at 00:00 UTC.');
+  assert.equal((await check(5, { ip: '198.51.100.9', cookie: first.cookie })).status, 429, 'same cookie, new address');
+  const second = await check(0, { date: '2027-10-01' });
+  assert.equal(second.status, 200, 'another person behind the same address');
+  for (const route of [1, 2, 3, 4]) assert.equal((await check(route, { cookie: second.cookie, date: '2027-10-01' })).status, 200);
+  const third = await check(0, { date: '2027-11-01' });
+  assert.equal(third.status, 429);
+  assert.equal(third.data.error, 'Your network has used all 10 of its free checks today. People on the same Wi-Fi, hotspot or mobile carrier share them. They reset at 00:00 UTC.');
+  assert.equal((await check(0, { date: '2027-11-01', ip: '198.51.100.9' })).status, 200);
 });
 
 test('a cached route does not count, keeps its quotes and date, and works after the limit', async () => {

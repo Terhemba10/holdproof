@@ -36,7 +36,8 @@ Copy `.env.example` to `.env` and fill it in yourself. Never commit `.env`.
 | `GEMINI_MODEL` | Optional, default `gemini-3.8-flash` |
 | `IP_SALT` | 32+ random characters that scramble addresses for the daily limit (needed on Vercel) |
 | `DAILY_AI_CAP` | Optional, site-wide AI rule searches per day, default 12 |
-| `VISITOR_DAILY_LIMIT` | Optional, new searches per visitor per day, default 5 |
+| `VISITOR_DAILY_LIMIT` | Optional, new searches per visitor (cookie) per day, default 5 |
+| `NETWORK_DAILY_LIMIT` | Optional, new searches per internet address per day, default 10 |
 | `CRON_SECRET` | Optional, 16+ random characters. Without it the daily warm-up does not run |
 | `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Added by the Upstash Redis integration (needed on Vercel) |
 
@@ -65,6 +66,7 @@ Open http://localhost:3200.
 - Tavily: web search and page text. Google Gemini (Interactions API, `store: false`): reading the pages. Each model gets one try; if it is slow or overloaded, `gemini-3.6-flash` and then `gemini-3.5-flash-lite` are tried.
 - For Australian study visas the amount is set in law, so legislation.gov.au is searched too and read in full.
 - If other official pages give a different monthly or yearly figure for the same requirement, all are shown with sources and dates. The total uses the highest, unless a lower one has a newer "applies from" date. Older figures are marked superseded; figures starting after the application date are not used.
+- A recently verified web page beats an undated PDF. A nationality or exemption sentence that is only about visas does not stop a rule being shared.
 - A monthly figure whose number of months no page states is shown per month, with no total.
 - Dates are read in English and French. France gets an extra search of service-public.gouv.fr and Campus France (the state agency for foreign students).
 - Each figure shows the "last updated" or "applies from" date written on its page, or says there is none.
@@ -73,7 +75,7 @@ Open http://localhost:3200.
 
 ## Daily limits
 
-5 new rule searches per visitor (`VISITOR_DAILY_LIMIT`) and `DAILY_AI_CAP` for the whole site per UTC day. A search whose AI call fails is not counted. Without storage or `IP_SALT`, the live site refuses new searches rather than run them uncounted.
+5 new rule searches per visitor, told apart by a signed cookie (`VISITOR_DAILY_LIMIT`), 10 per internet address (`NETWORK_DAILY_LIMIT`) and `DAILY_AI_CAP` for the whole site per UTC day. A search whose AI call fails is not counted. Without storage or `IP_SALT`, the live site refuses new searches rather than run them uncounted.
 
 ## Shared rules
 
@@ -105,7 +107,7 @@ The database may be shared: every key starts with `holdproof:` and expires (coun
 - On the live site the site-wide cap is meant to be 12 new searches a day.
 - The daily warm-up is off. To turn it on, set `CRON_SECRET` and add `"crons": [{ "path": "/api/warm", "schedule": "0 9 * * *" }]` to `vercel.json`.
 - The free Redis allowance (500,000 commands a month) may be shared with another project.
-- Changing network and clearing cookies gives a visitor extra searches.
+- Clearing cookies gets a visitor more searches, up to the network limit; changing network too gets more still.
 - The daily site cap can be used up by a few visitors, and the warm-up uses part of it.
 - Google's free quota resets at around 11:00 AM GMT+3 (08:00 UTC), not at midnight, so one Google day can see more searches than the cap.
 - Failed searches are not counted, but they may still have used Google's quota.
