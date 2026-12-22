@@ -1,0 +1,6 @@
+.env
+.env.*
+.claude
+docs
+test
+*.log

@@ -6,3 +6,8 @@ node_modules/
 *.log
 .claude/
 docs/preview-sample-data/
+docs/LAUNCH-CHECKLIST.md
+docs/STATUS.md
+
+.vercel
+.env*
