@@ -21,7 +21,7 @@ function show({ case: input, rule }) {
       h('p', { class: 'muted' }, caseText(input)),
       ...ruleDetails(rule),
       !rule.found && rule.searched?.length ? [h('h3', {}, 'Official pages we looked at'), h('ul', {}, rule.searched.map((s) => h('li', {}, link(s.url, s.title))))] : null,
-      h('p', { class: 'muted' }, `Searched ${moment(rule.checkedAt)}. This is supporting evidence, not an official proof of funds, and no government endorses it. Check the linked pages before you apply.`),
+      h('p', { class: 'muted' }, `Rule last checked: ${moment(rule.checkedAt)}. This is supporting evidence, not an official proof of funds, and no government endorses it. Check the linked pages before you apply.`),
       h('p', { class: 'actions' }, h('a', { class: 'button', href: '/holdings' }, 'Next: add my holdings')),
     ),
   );

@@ -166,7 +166,7 @@ test('a missing setting is reported plainly, without details', async () => {
   resetLimits();
   const saved = process.env.TAVILY_API_KEY;
   delete process.env.TAVILY_API_KEY;
-  const res = await post('rule', { ...caseInput, applicationDate: '2027-09-02' });
+  const res = await post('rule', { ...caseInput, nationality: 'KE' }); // a route not yet cached
   process.env.TAVILY_API_KEY = saved;
   assert.equal(res.status, 503);
   assert.match(res.data.error, /TAVILY_API_KEY/);

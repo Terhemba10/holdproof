@@ -23,8 +23,17 @@ export async function api(path, body) {
     throw new Error('We could not reach the server. Check your connection and try again.');
   }
   const data = await response.json().catch(() => null);
-  if (!response.ok || !data) throw new Error(data?.error || 'Something went wrong. Please try again.');
+  if (!response.ok || !data) {
+    const hint = data?.resetsAt ? ` ${localReset(data.resetsAt)}` : '';
+    throw new Error((data?.error || 'Something went wrong. Please try again.') + hint);
+  }
   return data;
+}
+
+/** The reset time on the visitor's own clock. */
+export function localReset(iso, timeZone) {
+  const when = new Intl.DateTimeFormat('en-GB', { weekday: 'long', hour: '2-digit', minute: '2-digit', timeZone }).format(new Date(iso));
+  return `On your clock that is ${when.replace(' at ', ' ')}.`;
 }
 
 export function loading(target, text) {

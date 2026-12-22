@@ -34,6 +34,9 @@ Copy `.env.example` to `.env` and fill it in yourself. Never commit `.env`.
 | `GEMINI_API_KEY` | From Google AI Studio |
 | `PUBLIC_URL` | Address of the site, used in the QR code and the signing message |
 | `GEMINI_MODEL` | Optional, default `gemini-3.8-flash` |
+| `IP_SALT` | 32+ random characters that scramble addresses for the daily limit (needed on Vercel) |
+| `DAILY_AI_CAP` | Optional, site-wide AI rule searches per day, default 12 |
+| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Added by the Upstash Redis integration (needed on Vercel) |
 
 ```powershell
 npm run dev
@@ -55,13 +58,19 @@ Open http://localhost:3200.
 
 ## How it is built
 
-- Plain JavaScript (ES modules), static pages in `public/`, serverless functions in `api/`, shared code in `lib/`. No database.
+- Plain JavaScript (ES modules), static pages in `public/`, serverless functions in `api/`, shared code in `lib/`. No database; Redis holds only daily counters and cached rules.
 - CoinStats API: wallet balances, exchange balances, coin data and currency rates.
 - Tavily: web search and page text. Google Gemini (Interactions API, `store: false`): reading the pages. If the main model is overloaded, `gemini-3.6-flash` and then `gemini-3.5-flash-lite` are tried.
 - For Australian study visas the amount is set in law, so legislation.gov.au is searched too and read in full.
 - A monthly or yearly figure is replaced if another official page states a somewhat higher one for the same requirement.
 - Currency rates come from CoinStats; QAR, OMR and JOD use their official US dollar pegs.
 - HMAC-SHA256 signed tokens carry the rule, balances and report between steps, so the browser cannot change them.
+
+## Daily limits
+
+3 new rule searches per visitor and 12 for the whole site per UTC day. Cached routes (24 hours) do not count. Counters live in Upstash Redis; on your computer they are in memory. Without storage or `IP_SALT`, the live site refuses new searches rather than run them uncounted.
+
+Weaknesses: a new network and cleared cookies give a visitor three more; a few visitors can use up the site total; a cached answer ignores the application date; Google resets its quota on its own clock, not at 00:00 UTC.
 
 ## How AI is used
 
@@ -95,7 +104,7 @@ If nothing passes, HoldProof says no official page supports an answer.
 - Balances are read one at a time: money moved between your own wallets within an hour could be counted twice. One account per exchange.
 - Money already in a bank is typed by the user and marked as not verified.
 - A signed message can be reused within its 10 minutes, because there is no database to record it.
-- Rate limits are kept per server instance, so they slow abuse but do not cap it globally.
+- The short request rate limit is kept per server instance; only the daily limits are shared.
 - The QR code carries the key figures. Compare them with the printed page.
 - Wallet chains: Ethereum, BNB Smart Chain, Base, Polygon, Arbitrum, Solana.
 - We cannot check that an exchange key is really read-only. Create it that way and delete it afterwards.
