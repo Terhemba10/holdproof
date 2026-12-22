@@ -1,6 +1,6 @@
-[![Watch the HoldProof demo video](demo/HoldProof-thumbnail.png)](https://youtu.be/L8C2FcLPp0U)
+[![Watch the HoldProof demo video](demo/HoldProof-thumbnail.png)](https://youtu.be/vzArkU_WJNk)
 
-**Live app: https://holdproof-puce.vercel.app** · [Demo video](https://youtu.be/L8C2FcLPp0U)
+**Live app: https://holdproof-puce.vercel.app** · [Demo video](https://youtu.be/vzArkU_WJNk)
 
 # HoldProof
 
@@ -49,6 +49,21 @@ If it cannot prove a figure from an official page, it does not give one.
 
 **How It Works** (`/how-it-works`)
 - Plain explanation of the checks, limits and what is kept.
+
+## Screenshots
+
+![Home page](demo/screenshots/1-home.jpg)
+*Home: what HoldProof checks, and the way in.*
+
+<img src="demo/screenshots/2-money-rule-france.jpg" alt="Money rule for study in France" width="360">
+
+*Money rule for study in France: the figure used, older figures marked superseded, each with its quote and official link.*
+
+![Readiness report with QR code](demo/screenshots/4-report.jpg)
+*Report: no confirmed total for this case, so no verdict. The bank money is marked as not verified.*
+
+![Verify page showing a genuine report](demo/screenshots/5-verify.jpg)
+*Verify: the signed figures, shown as genuine and unchanged.*
 
 ## Tech stack and architecture
 
@@ -197,7 +212,7 @@ lib/         server logic
 public/      pages, styles, fonts, browser scripts (public/js)
 scripts/     page builder, local server, live checks
 test/        tests and saved official pages (test/fixtures)
-demo/        demo video and thumbnails
+demo/        demo video, thumbnails and screenshots
 docs/        Devpost draft and logo images
 vercel.json  function limits and security headers
 ```
