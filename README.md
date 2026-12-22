@@ -81,7 +81,7 @@ A found rule is stored under destination, purpose and application month, and the
 
 Rules are reused for 24 hours, or 72 when every figure has an "applies from" date more than 60 days old, the pages agree and nothing announces a change. "Check again now" spends one check and is blocked for an hour after a search.
 
-## Daily warm-up
+## Daily warm-up (currently off)
 
 At 09:00 UTC, after Google's quota resets, `/api/warm` researches up to 6 popular study destinations (2 if searches take over 60 seconds) for applications a month ahead. It has its own budget of 6 a day, counts toward the site cap, never touches visitors' counts and only stores shared rules. A destination whose rule was person-specific is skipped for a week.
 
@@ -102,7 +102,8 @@ The database may be shared: every key starts with `holdproof:` and expires (coun
 
 ## Known limits
 
-- On the live site the site-wide cap is 12 new searches a day, and the daily warm-up is switched on.
+- On the live site the site-wide cap is meant to be 12 new searches a day.
+- The daily warm-up is off. To turn it on, set `CRON_SECRET` and add `"crons": [{ "path": "/api/warm", "schedule": "0 9 * * *" }]` to `vercel.json`.
 - The free Redis allowance (500,000 commands a month) may be shared with another project.
 - Changing network and clearing cookies gives a visitor extra searches.
 - The daily site cap can be used up by a few visitors, and the warm-up uses part of it.
