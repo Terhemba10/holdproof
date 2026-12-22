@@ -132,7 +132,7 @@ test('spam and illiquid tokens are ignored', () => {
   ]);
   assert.equal(result.totalUsd, 6000);
   assert.equal(result.assets.length, 1);
-  assert.equal(result.ignored, 4);
+  assert.equal(result.ignored, 3, 'dust worth next to nothing is left out, not called spam');
 });
 
 const page = {

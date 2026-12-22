@@ -32,6 +32,7 @@ function refreshControls(input, rule) {
 
 /** Run a search, telling the visitor what is happening. A failed re-check keeps the old answer. */
 async function search(input, control, target) {
+  searched = true;
   control.disabled = true;
   const started = Date.now();
   const tick = () => loading(target, progressText(Math.round((Date.now() - started) / 1000)));
@@ -42,15 +43,26 @@ async function search(input, control, target) {
     save({ case: data.case, rule: data.rule, ruleToken: data.ruleToken, report: null });
     show(data);
   } catch (error) {
-    fail(target, error.message);
+    // The whole result area was showing progress: put the previous result back under the reason.
+    if (target === output) keepPrevious(error.message, 'error');
+    else fail(target, error.message);
   } finally {
     clearInterval(timer);
     control.disabled = false;
   }
 }
 
-function show({ case: input, rule }) {
+/** The saved result stays, labelled with the case it was for. */
+function keepPrevious(message, tone) {
+  const saved = load();
+  const notice = h('p', { class: `notice notice-${tone}`, role: tone === 'error' ? 'alert' : 'status' }, message);
+  if (!saved.rule) return output.replaceChildren(notice);
+  show(saved, [notice, h('p', { class: 'notice' }, `Your previous result is still saved, and My Holdings and Report use it. It is for this case: ${caseText(saved.case)}`)]);
+}
+
+function show({ case: input, rule }, notices = []) {
   output.replaceChildren(
+    ...notices,
     h('section', { class: 'card' },
       h('h2', {}, 'The money rule'),
       h('p', { class: 'muted' }, caseText(input)),
@@ -68,20 +80,23 @@ function showSaved() {
   if (saved.rule) return show(saved);
   output.replaceChildren(h('div', { class: 'empty' }, h('h3', {}, saved.expired ? 'Your saved answer is out of date' : 'No rule yet'), h('p', {}, saved.expired ? 'Search again to see the current rule.' : 'Fill in the form and the official rule with its sources will appear here.')));
 }
+let searched = false;
 showSaved();
 // Skipped if the visitor has started a search of their own in the meantime.
-refreshSaved().then(() => button.disabled || showSaved());
+refreshSaved().then(() => searched || showSaved());
 
-// A changed case makes the shown rule wrong, so clear it.
+// The shown rule is kept, but it is not the answer to a changed form.
 form.addEventListener('change', () => {
-  if (!load().rule) return;
-  save({ rule: null, ruleToken: null, report: null });
-  output.replaceChildren(h('div', { class: 'empty' }, h('p', {}, 'You changed your case. Search again to see the rule.')));
+  const saved = load();
+  if (!saved.rule) return;
+  const same = Object.entries(saved.case).every(([key, value]) => !form.elements[key] || form.elements[key].value === value);
+  if (same) show(saved);
+  else keepPrevious('You changed the form. Search to get the rule for the new case.', 'warn');
 });
 
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
   const input = Object.fromEntries(new FormData(form));
-  if (Object.values(input).some((v) => !v)) return fail(output, 'Fill in all five fields.');
+  if (Object.values(input).some((v) => !v)) return keepPrevious('Fill in all five fields.', 'error');
   await search(input, button, output);
 });

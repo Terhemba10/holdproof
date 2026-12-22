@@ -11,7 +11,9 @@ function renderCase() {
       ? h('p', { class: 'notice' }, `${caseText(input)} ${rule.found ? `Required: ${money(rule.amount, rule.currency)}.` : rule.perMonth ? `Monthly figure: ${money(rule.perMonth, rule.currency)}. Number of months not confirmed.` : 'No total could be confirmed.'} `, h('a', { href: '/check' }, 'Change'))
       : h('p', { class: 'notice notice-warn' }, 'You have not checked a money rule yet. ', h('a', { href: '/check' }, 'Start with the Readiness Check'), ' so we can compare your balances with it.'),
   );
-  if (rule?.found) $('bank-label').textContent = `Money already in your bank, in ${rule.currency} (optional)`;
+  $('bank-label').textContent = rule?.currency ? `Money already in your bank, in ${rule.currency} (optional)` : 'Money already in your bank (optional)';
+  // A rule with no confirmed figure has no currency, so the user names theirs.
+  $('bank-currency').hidden = !rule || Boolean(rule.currency);
 }
 
 function renderBalances() {
@@ -55,6 +57,12 @@ function remove(id) {
   save({ sources: (load().sources || []).filter((s) => s.source.id !== id), report: null });
   renderBalances();
 }
+
+const currencyNames = new Intl.DisplayNames(['en'], { type: 'currency' });
+$('result-form').elements.bankCurrency.append(
+  h('option', { value: '' }, 'Choose a currency'),
+  ...Intl.supportedValuesOf('currency').map((code) => h('option', { value: code }, `${code} ${currencyNames.of(code)}`)),
+);
 
 // Wallets
 let pending = null;
@@ -186,15 +194,17 @@ $('result-form').addEventListener('submit', async (event) => {
   event.preventDefault();
   const form = event.currentTarget;
   const status = $('result-status');
-  const { ruleToken, sources = [] } = load();
+  const { rule, ruleToken, sources = [] } = load();
   if (!ruleToken) return fail(status, 'Run the Readiness Check first, so there is a rule to compare with.');
   if (!sources.length) return fail(status, 'Connect a wallet or exchange first.');
   if (form.elements.bank.validity.badInput || Number(form.elements.bank.value) < 0) return fail(status, 'Enter the bank balance as a positive number, or leave it empty.');
+  const bankCurrency = rule?.currency || form.elements.bankCurrency.value;
+  if (form.elements.bank.value !== '' && !bankCurrency) return fail(status, 'Choose the currency of your bank balance.');
   const button = form.querySelector('button');
   button.disabled = true;
   loading(status, 'Working out your result…');
   try {
-    const { report } = await api('readiness', { ruleToken, balanceTokens: sources.map((s) => s.token), bank: form.elements.bank.value });
+    const { report } = await api('readiness', { ruleToken, balanceTokens: sources.map((s) => s.token), bank: form.elements.bank.value, bankCurrency });
     save({ report });
     location.assign('/report');
   } catch (error) {

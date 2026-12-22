@@ -25,10 +25,17 @@ export default endpoint({
     if (!Number.isFinite(bank) || bank < 0 || bank > 1e12) throw new UserError('Enter the bank balance as a positive number, or leave it empty.');
 
     const { case: input, rule: found } = rule.data;
+    // The rule's currency when it has one. Otherwise the user says which: we never guess.
+    const given = body.bank !== undefined && body.bank !== '';
+    let bankCurrency;
+    if (given) {
+      bankCurrency = found.currency || String(body.bankCurrency || '');
+      if (!Intl.supportedValuesOf('currency').includes(bankCurrency)) throw new UserError('Choose the currency of your bank balance.');
+    }
     const list = [...sources.values()];
     const cryptoUsd = list.reduce((sum, s) => sum + s.totalUsd, 0);
     const rates = found.found ? await currencyRates() : {};
-    const result = readiness({ rule: found, cryptoUsd, rates, bank, applicationDate: input.applicationDate, today: isoDate(new Date()) });
+    const result = readiness({ rule: found, cryptoUsd, rates, bank, bankCurrency, applicationDate: input.applicationDate, today: isoDate(new Date()) });
     return { report: await buildReport({ input, rule: found, sources: list, result }) };
   },
 });

@@ -31,7 +31,7 @@ function show({ status, report }) {
         ['Crypto rule', CRYPTO[report.rule.crypto]],
         ['Result', VERDICTS[r.verdict]],
         r.crypto === null ? null : ['Crypto held', m(r.crypto)],
-        r.bank === null ? null : ['Bank money (self-declared, not verified)', m(r.bank)],
+        r.bank === null || r.bank === undefined ? null : ['Bank money (self-declared, not verified)', r.bankCurrency ? money(r.bank, r.bankCurrency) : m(r.bank)],
         r.gap === null ? null : ['Gap', m(r.gap)],
         r.shortfall ? ['Still missing (includes 5% margin)', m(r.shortfall)] : null,
         r.convertBy ? ['Convert by', day(r.convertBy)] : null,

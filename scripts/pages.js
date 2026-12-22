@@ -135,6 +135,7 @@ ${noscript}
   <h2 id="result-title">Your readiness result</h2>
   <form id="result-form" novalidate>
     <label><span id="bank-label">Money already in your bank (optional)</span><input type="number" name="bank" min="0" step="0.01" inputmode="decimal"></label>
+    <label id="bank-currency" hidden><span>Currency of that money</span><select name="bankCurrency"></select></label>
     <p class="hint">You type this yourself, so the report marks it as not verified.</p>
     <p class="actions"><button type="submit" class="button">Get my result and report</button></p>
   </form>
@@ -184,7 +185,7 @@ ${head('How It Works', 'What happens to your information, and where the limits a
 <p>A researched rule is kept by destination, purpose and application month and given to the next person who needs it, free and at once. If the official pages mention conditions for some nationalities, residents or groups, it is kept for that nationality and residence only. It is kept for at most 24 hours and never past 31 December. After 6 hours we read its official pages again, without AI, and confirm each quote is still there; if one is gone we search again. The copy saved in your tab follows the same rules. You can ask for a new search an hour after the last one.</p>
 <h2>Dates and disagreements</h2>
 <p>Each figure shows the dates written on its official page. "No date on the page" means we found none in the text we read. When official pages give different figures we show them all. We use the highest, unless a lower one has a newer "applies from" date, and we mark older ones as superseded.</p>
-<p>Tokens are ignored if they have no market rank, very little daily trading or a value under one US dollar, or if their name looks like an advert.</p>
+<p>Tokens are ignored if they have no market rank, very little daily trading or a value under one US dollar, or if their name looks like an advert. Only ignored tokens priced at one US dollar or more in total are counted as ignored: some scam tokens show a balance for every address, even a brand new one.</p>
 <h2>The calculations</h2>
 <ul>
 <li>Crypto counts towards the requirement only if an official page says so. Otherwise the whole amount must be in a bank.</li>

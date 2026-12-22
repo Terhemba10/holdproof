@@ -74,6 +74,7 @@
   <h2 id="result-title">Your readiness result</h2>
   <form id="result-form" novalidate>
     <label><span id="bank-label">Money already in your bank (optional)</span><input type="number" name="bank" min="0" step="0.01" inputmode="decimal"></label>
+    <label id="bank-currency" hidden><span>Currency of that money</span><select name="bankCurrency"></select></label>
     <p class="hint">You type this yourself, so the report marks it as not verified.</p>
     <p class="actions"><button type="submit" class="button">Get my result and report</button></p>
   </form>

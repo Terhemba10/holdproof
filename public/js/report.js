@@ -30,6 +30,7 @@ export function resultFacts(r) {
       r.earliestApplication ? ['Earliest date you could apply if you convert today', day(r.earliestApplication)] : null,
     );
   }
+  else if (r.bankCurrency) rows.push(['In your bank (you told us, not verified)', money(r.bank, r.bankCurrency)]);
   return h('section', { class: `result result-${tone}` }, h('h2', {}, title), h('p', {}, text), rows.length ? facts(rows) : null);
 }
 

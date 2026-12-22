@@ -39,7 +39,8 @@ async function fakeFetch(input, init = {}) {
   const path = url.pathname.replace('/v1', '');
   if (path === '/wallet/balance/many') {
     const balances = [{ coinId: 'ethereum', symbol: 'ETH', name: 'Ethereum', chain: 'ethereum', amount: 10, price: 3000, rank: 2, volume: 1e9 }];
-    return reply([{ blockchain: 'ethereum', address: 'x', connectionId: 'ethereum', balances }, { blockchain: 'base', address: 'x', connectionId: 'base-wallet', balances: [] }]);
+    const own = url.searchParams.get('wallets').split(',')[0].split(':')[1];
+    return reply([{ blockchain: 'ethereum', address: own, connectionId: 'ethereum', balances }, { blockchain: 'base', address: own, connectionId: 'base-wallet', balances: [] }]);
   }
   if (path === '/currencies') return reply({ result: { USD: 1, GBP: 0.8 } });
   if (path === '/exchange/support') return reply([{ connectionId: 'binance', name: 'Binance', connectionFields: [{ key: 'apiKey', name: 'API Key' }, { key: 'apiSecret', name: 'API Secret' }] }]);
