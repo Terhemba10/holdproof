@@ -167,7 +167,10 @@ export function ruleDetails(rule) {
     if (rule.perMonth) parts.push(h('p', { class: 'amount' }, `${money(rule.perMonth, rule.currency)} a month`));
     parts.push(h('p', { class: 'notice notice-warn' }, 'The official page gives a monthly figure, but we could not confirm how many months of it you must show. We give no total: check the official page.'));
   } else if (rule.noFixedAmount) {
-    parts.push(h('p', { class: 'notice notice-warn' }, 'There is no single fixed official amount for this case, so we give none. The official page says:'), quoteBlock(rule.noFixedAmount));
+    const lead = rule.noFixedAmount.stated
+      ? 'There is no single fixed official amount for this case, so we give none. The official page says:'
+      : 'We found no fixed amount on the official pages we read, so we give none. They say what your money must cover:';
+    parts.push(h('p', { class: 'notice notice-warn' }, lead), quoteBlock(rule.noFixedAmount));
   } else {
     parts.push(h('p', { class: 'notice notice-warn' }, 'No official page we checked supports an amount for this case, so we are not giving one. Check the government website of your destination.'));
   }

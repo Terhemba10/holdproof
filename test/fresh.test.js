@@ -1,5 +1,6 @@
 // Search domains, "no fixed amount", re-checking stored answers and the browser's saved copy.
 import { test, before, after, beforeEach } from 'node:test';
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { createApp } from '../scripts/dev-server.js';
 import { resetStore, getStore } from '../lib/store.js';
@@ -211,4 +212,17 @@ test("the browser's saved copy follows the same rules", async () => {
   } finally {
     delete globalThis.sessionStorage;
   }
+});
+
+test('the saved United States page is reported as giving no fixed amount, whatever the AI says', () => {
+  const url = 'https://studyinthestates.dhs.gov/students/prepare/financial-ability';
+  const page = { url, title: 'Financial Ability', text: readFileSync(new URL('fixtures/us-financial-ability.txt', import.meta.url), 'utf8') };
+  const nothing = { found: false, currency: 'USD', components: [], cryptoStance: 'not_stated', holdingPeriodDays: 0 };
+  const result = checkExtraction(nothing, [page, { url: 'https://www.ice.gov/sevis/i901', title: 'Fee', text: 'The I-901 SEVIS fee is $350 for F and M students with financial support.' }], 'US');
+  assert.match(result.noFixedAmount.quote, /sufficient funds to cover tuition and living expenses/);
+  assert.equal(result.noFixedAmount.updated, '2023-05-25');
+  assert.ok(!result.noFixedAmount.stated);
+  assert.equal(result.problems.length, 0);
+  const figure = { url: 'https://travel.state.gov/x', title: 't', text: 'You must show living funds of $2,000 per month.' };
+  assert.equal(checkExtraction(nothing, [page, figure], 'US').noFixedAmount, undefined, 'a possible figure means we do not say it');
 });
