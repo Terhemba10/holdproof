@@ -7,7 +7,7 @@ import { resetStore, getStore } from '../lib/store.js';
 import { resetLimits } from '../lib/ratelimit.js';
 import { checkExtraction } from '../lib/rules.js';
 import { lifetime, ruleKeys, writeRule } from '../lib/cache.js';
-import { pageUpdated, effectiveDate, changeExpected } from '../lib/dates.js';
+import { pageUpdated, effectiveDate } from '../lib/dates.js';
 import { warmUp, PER_RUN } from '../lib/warm.js';
 import { reserveWarm } from '../lib/quota.js';
 import { dateText, supportLine, scopeText, progressText } from '../public/js/common.js';
@@ -150,15 +150,12 @@ test('cachedOnly never starts a search', async () => {
   assert.equal((await check({ cachedOnly: true })).data.cached, true);
 });
 
-test('cache lifetime is 72 hours only for a long-settled rule, otherwise 24', () => {
-  const now = new Date('2027-06-01T00:00:00Z');
-  const rule = (component, pending = false) => ({ pending, components: [component] });
-  assert.equal(lifetime(rule({ effective: '2027-01-01' }), now), 72 * 3600);
-  assert.equal(lifetime(rule({ effective: '2027-05-01' }), now), 24 * 3600, 'less than 60 days old');
-  assert.equal(lifetime(rule({ effective: null }), now), 24 * 3600, 'no date');
-  assert.equal(lifetime(rule({ effective: '2027-01-01' }, true), now), 24 * 3600, 'change expected');
-  assert.equal(lifetime(rule({ effective: '2027-01-01', figures: [{}, {}] }), now), 24 * 3600, 'pages disagree');
-  assert.equal(lifetime({ components: [] }, now), 24 * 3600);
+test('a stored answer lasts at most 24 hours and never into the new year', () => {
+  const now = new Date('2027-06-01T10:00:00Z');
+  assert.equal(lifetime({ checkedAt: now.toISOString() }, now), 24 * 3600);
+  assert.equal(lifetime({ checkedAt: '2027-06-01T09:00:00Z' }, now), 23 * 3600, 'counted from the search');
+  assert.equal(lifetime({ checkedAt: '2027-12-31T20:00:00Z' }, new Date('2027-12-31T20:00:00Z')), 4 * 3600);
+  assert.ok(lifetime({ checkedAt: '2027-05-30T00:00:00Z' }, now) <= 0);
 });
 
 test('dates come only from the page text', () => {
@@ -169,9 +166,6 @@ test('dates come only from the page text', () => {
   const text = 'From 2 January 2027, the amounts are higher. You need £1,529 per month.';
   assert.equal(effectiveDate('You need £1,529 per month.', text), '2027-01-02');
   assert.equal(effectiveDate(GENERAL, `Courses run from 1 September 2027. ${GENERAL}`.replace('run from', 'usually run from')), null);
-  assert.equal(changeExpected('The amount will increase next year.', '2027-01-01'), true);
-  assert.equal(changeExpected('For applications on or after 1 April 2027', '2027-01-01'), true);
-  assert.equal(changeExpected('You need this amount.', '2027-01-01'), false);
   assert.equal(dateText({ effective: null, updated: null }), 'No date on the page');
   assert.equal(dateText({}), 'Date not read in this stored answer');
   assert.match(dateText({ effective: '2027-01-02', updated: null }), /^Applies from .*2027$/);
@@ -226,7 +220,7 @@ test('the warm-up stops at two when searches are slow, and at a quota error', as
 test('the warm-up never shares a person-specific rule', async () => {
   await warmUp({ find: searching('person'), generate: async () => ({}) });
   const month = new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 7);
-  assert.equal(await getStore().get(`holdproof:rule:v2:GB:study:${month}`), null);
+  assert.equal(await getStore().get(`holdproof:rule:v3:GB:study:${month}`), null);
 });
 
 test('the warm-up endpoint needs the cron secret', async () => {

@@ -89,7 +89,7 @@ test('the reason a rule is not shared is recorded and shown', () => {
   const source = { url: 'https://ind.nl/x', title: 'IND', text: `${quote} Nationals of some countries are exempt.` };
   const result = checkExtraction(raw(source, 1130.77, quote), [source], 'NL');
   assert.equal(result.scope, 'person');
-  assert.equal(result.scopeReason, 'a page we used says "Nationals"');
+  assert.equal(result.scopeReason, 'a sentence about the money says "Nationals"');
   assert.match(scopeText(result.scope, result.scopeReason), /says "Nationals"/);
 });
 
@@ -159,5 +159,5 @@ test('the same words about the money still do', () => {
 
 test('rules stored before this change are no longer read', () => {
   const keys = ruleKeys({ destination: 'FR', purpose: 'study', applicationDate: '2026-12-22', nationality: 'NG', residence: 'QA' });
-  assert.deepEqual(Object.values(keys), ['holdproof:rule:v2:FR:study:2026-12', 'holdproof:rule:v2:FR:study:2026-12:NG:QA']);
+  assert.deepEqual(Object.values(keys), ['holdproof:rule:v3:FR:study:2026-12', 'holdproof:rule:v3:FR:study:2026-12:NG:QA']);
 });

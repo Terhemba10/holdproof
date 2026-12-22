@@ -77,11 +77,14 @@ Open http://localhost:3200.
 
 5 new rule searches per visitor, told apart by a signed cookie (`VISITOR_DAILY_LIMIT`), 10 per internet address (`NETWORK_DAILY_LIMIT`) and `DAILY_AI_CAP` for the whole site per UTC day. A search whose AI call fails is not counted. Without storage or `IP_SALT`, the live site refuses new searches rather than run them uncounted.
 
-## Shared rules
+## Shared and stored rules
 
-A found rule is stored under destination, purpose and application month, and the next person who needs it gets it free, with nothing counted. It is stored under the nationality and residence as well ("person-specific") unless the AI says the pages set no condition for any group **and** the cited pages contain no word about nationalities, exemptions, scholarships, residence or any other country's name. Expect most rules to be person-specific.
+A rule with a proven figure (or a quoted "no fixed amount") is stored under destination, purpose and application month, and the next person who needs it gets it free. It is kept for one nationality and residence instead when the sentence stating the amount, or a condition clearly attached to it, names a nationality, residence or group, when another sentence plainly says who must show the money or need not, or when the AI reader does not confirm that it applies to everyone. Words about visas or permits elsewhere on a page do not count.
 
-Rules are reused for 24 hours, or 72 when every figure has an "applies from" date more than 60 days old, the pages agree and nothing announces a change. "Check again now" spends one check and is blocked for an hour after a search.
+- Stored for at most 24 hours, never past 31 December (UTC).
+- After 6 hours the cited pages are read again with Tavily extract, without AI, and each quote must still be there. A vanished quote starts a fresh search, counted toward the site cap only. If the pages cannot be read, the stored answer is shown with a note and its date.
+- The copy saved in the browser tab follows the same rules.
+- "Check again now" spends one check and is blocked for an hour after a search.
 
 ## Daily warm-up (currently off)
 
@@ -93,12 +96,12 @@ The first version silently replaced a figure with one up to 15% higher from anot
 
 ## Redis
 
-The database may be shared: every key starts with `holdproof:` and expires (counters 26 hours, rules up to 72 hours, warm-up skips 7 days), and only GET, MGET, SET and INCRBY are used.
+The database may be shared: every key starts with `holdproof:` and expires (counters 26 hours, rules up to 24 hours, warm-up skips 7 days), and only GET, MGET, SET and INCRBY are used.
 
 | Action | Commands |
 |---|---|
 | New search | 9 |
-| Stored answer | 1 |
+| Stored answer | 1, or 2 when its quotes are re-read |
 | Blocked visitor | 2 |
 | Failed search | 14 |
 
@@ -111,8 +114,10 @@ The database may be shared: every key starts with `holdproof:` and expires (coun
 - The daily site cap can be used up by a few visitors, and the warm-up uses part of it.
 - Google's free quota resets at around 11:00 AM GMT+3 (08:00 UTC), not at midnight, so one Google day can see more searches than the cap.
 - Failed searches are not counted, but they may still have used Google's quota.
-- A stored rule is reused for any application date in the same month, for up to 72 hours.
-- The person-specific check reads words. A condition worded in a way it does not know could be shared by mistake.
+- A stored rule is reused for any application date in the same month, for up to 24 hours.
+- A re-check confirms that the quotes are still on their pages. It cannot see a new figure published somewhere else, or added beside the old one.
+- Re-reading pages uses Tavily credits.
+- The person-specific check reads words, in English and French. A condition worded in a way it does not know could be shared by mistake.
 - The warm-up only helps visitors applying in the month it searched for.
 - Disagreements are found only for monthly and yearly living-cost or place-named figures between 40% below and 60% above the one first found. Totals and fees are not compared.
 - Dates are recognised in English and French only, and a date is taken from the text near the figure, so check it on the page.

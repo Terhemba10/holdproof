@@ -1,4 +1,4 @@
-import { h, api, load, save, loading, fail, empty, money, inCurrency, moment, caseText } from './common.js';
+import { h, api, load, save, loading, fail, empty, money, inCurrency, moment, caseText, refreshSaved } from './common.js';
 
 const $ = (id) => document.getElementById(id);
 const walletStatus = $('wallet-status');
@@ -204,5 +204,6 @@ $('result-form').addEventListener('submit', async (event) => {
 });
 
 renderCase();
+refreshSaved().then(renderCase);
 renderBalances();
 loadExchanges();

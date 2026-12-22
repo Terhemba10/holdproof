@@ -1,5 +1,5 @@
 import { COUNTRIES, PURPOSES } from './countries.js';
-import { h, link, api, load, save, loading, fail, ruleDetails, caseText, progressText } from './common.js';
+import { h, link, api, load, save, loading, fail, ruleDetails, caseText, progressText, refreshSaved } from './common.js';
 
 const form = document.getElementById('case-form');
 const output = document.getElementById('rule');
@@ -62,8 +62,14 @@ function show({ case: input, rule }) {
   );
 }
 
-if (state.rule) show(state);
-else output.replaceChildren(h('div', { class: 'empty' }, h('h3', {}, 'No rule yet'), h('p', {}, 'Fill in the form and the official rule with its sources will appear here.')));
+function showSaved() {
+  const saved = load();
+  if (saved.rule) return show(saved);
+  output.replaceChildren(h('div', { class: 'empty' }, h('h3', {}, saved.expired ? 'Your saved answer is out of date' : 'No rule yet'), h('p', {}, saved.expired ? 'Search again to see the current rule.' : 'Fill in the form and the official rule with its sources will appear here.')));
+}
+showSaved();
+// Skipped if the visitor has started a search of their own in the meantime.
+refreshSaved().then(() => button.disabled || showSaved());
 
 // A changed case makes the shown rule wrong, so clear it.
 form.addEventListener('change', () => {

@@ -1,3 +1,4 @@
+import { isExpired, needsRecheck } from './expiry.js';
 import { countryName, PURPOSES } from './countries.js';
 
 /** Build DOM nodes. Text always goes in as text, never as HTML. */
@@ -25,7 +26,7 @@ export async function api(path, body) {
   const data = await response.json().catch(() => null);
   if (!response.ok || !data) {
     const hint = data?.resetsAt ? ` ${localReset(data.resetsAt)}` : '';
-    throw new Error((data?.error || 'Something went wrong. Please try again.') + hint);
+    throw Object.assign(new Error((data?.error || 'Something went wrong. Please try again.') + hint), { status: response.status });
   }
   return data;
 }
@@ -65,9 +66,24 @@ export function empty(title, text, action) {
 const KEY = 'holdproof';
 export function load() {
   try {
-    return JSON.parse(sessionStorage.getItem(KEY)) || {};
+    const state = JSON.parse(sessionStorage.getItem(KEY)) || {};
+    // The saved copy lives no longer than the server's stored answer.
+    if (state.rule && isExpired(state.rule)) Object.assign(state, { rule: null, ruleToken: null, expired: true });
+    return state;
   } catch {
     return {};
+  }
+}
+/** Ask the server to confirm a saved rule that is more than 6 hours old. Never starts a search. */
+export async function refreshSaved() {
+  const { case: input, rule } = load();
+  if (!rule || !needsRecheck(rule)) return;
+  try {
+    const data = await api('rule', { ...input, cachedOnly: true });
+    save({ case: data.case, rule: data.rule, ruleToken: data.ruleToken, expired: false });
+  } catch (error) {
+    if (error.status === 404 || error.status === 400) save({ rule: null, ruleToken: null, expired: true });
+    else save({ rule: { ...rule, recheckFailedAt: new Date().toISOString() } });
   }
 }
 export function save(patch) {
@@ -135,14 +151,23 @@ export const figuresNote = (figures) =>
     ? 'These official pages disagree and their dates do not settle it. All are shown. The figure marked "used" is the one in our total.'
     : 'The figure marked "used" goes by the dates on the official pages. The others are shown so you can check.';
 
+export function recheckNote(rule) {
+  if (rule.changed) return `A quote is no longer on the official page and we could not search again just now. This is the answer stored on ${moment(rule.checkedAt)}. Check the page before you rely on it.`;
+  if (rule.recheckFailedAt) return `Could not re-check the official pages just now. This is the answer stored on ${moment(rule.checkedAt)}.`;
+  return null;
+}
+
 export function ruleDetails(rule) {
   const parts = [];
+  if (recheckNote(rule)) parts.push(h('p', { class: 'notice notice-warn', role: 'status' }, recheckNote(rule)));
   if (rule.found) {
     parts.push(h('p', { class: 'amount' }, money(rule.amount, rule.currency)));
     if (rule.lowerAmount) parts.push(h('p', {}, `With the lowest figure the pages publish, the total would be ${money(rule.lowerAmount, rule.currency)}.`));
   } else if (rule.partial) {
     if (rule.perMonth) parts.push(h('p', { class: 'amount' }, `${money(rule.perMonth, rule.currency)} a month`));
     parts.push(h('p', { class: 'notice notice-warn' }, 'The official page gives a monthly figure, but we could not confirm how many months of it you must show. We give no total: check the official page.'));
+  } else if (rule.noFixedAmount) {
+    parts.push(h('p', { class: 'notice notice-warn' }, 'There is no single fixed official amount for this case, so we give none. The official page says:'), quoteBlock(rule.noFixedAmount));
   } else {
     parts.push(h('p', { class: 'notice notice-warn' }, 'No official page we checked supports an amount for this case, so we are not giving one. Check the government website of your destination.'));
   }
@@ -165,6 +190,6 @@ export function ruleDetails(rule) {
   // The months caveat is already shown above a monthly figure.
   if (rule.problems?.length && !rule.partial) parts.push(h('ul', { class: 'notice notice-warn' }, rule.problems.map((p) => h('li', {}, p))));
   if (rule.scope) parts.push(h('p', { class: 'muted' }, scopeText(rule.scope, rule.scopeReason)));
-  parts.push(h('p', { class: 'support' }, supportLine(rule.checkedAt)));
+  parts.push(h('p', { class: 'support' }, supportLine(rule.verifiedAt || rule.checkedAt)));
   return parts;
 }

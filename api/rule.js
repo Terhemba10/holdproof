@@ -2,12 +2,39 @@ import { endpoint, UserError } from '../lib/http.js';
 import { validateCase } from '../lib/validate.js';
 import { findRule } from '../lib/rules.js';
 import { generateJson } from '../lib/gemini.js';
-import { visitorKeys, ensureAllowed, reserve, refund } from '../lib/quota.js';
-import { ruleKeys, readRule, writeRule, REFRESH_AFTER_MS } from '../lib/cache.js';
+import { visitorKeys, ensureAllowed, reserve, refund, reserveSite, refundSite } from '../lib/quota.js';
+import { ruleKeys, readRule, writeRule, dropRule, REFRESH_AFTER_MS } from '../lib/cache.js';
+import { recheck } from '../lib/recheck.js';
+import { extractMany } from '../lib/tavily.js';
+import { expiryOf, needsRecheck } from '../public/js/expiry.js';
 import { timed } from '../lib/timing.js';
 import { sign } from '../lib/tokens.js';
 
 const clock = (ms) => new Date(ms).toISOString().slice(11, 16);
+
+const TOKEN_SECONDS = 6 * 3600;
+const worthKeeping = (rule) => rule.found || rule.partial || Boolean(rule.noFixedAmount);
+
+/** A new search. `count` and `uncount` say whose allowance the AI call comes out of. */
+async function search(input, keys, previousKey, count, uncount) {
+  const started = Date.now();
+  const rule = await findRule(input, {
+    generate: async (args) => {
+      await count();
+      try {
+        return await generateJson(args);
+      } catch (error) {
+        await uncount();
+        throw error;
+      }
+    },
+  });
+  timed('rule search total', started);
+  // A result with nothing proven is not stored.
+  if (worthKeeping(rule)) await writeRule(keys, rule, previousKey);
+  else if (previousKey) await dropRule(previousKey);
+  return rule;
+}
 
 export default endpoint({
   name: 'rule',
@@ -15,13 +42,44 @@ export default endpoint({
   async handler(body, req, res) {
     const input = validateCase(body);
     const refresh = body.refresh === true;
+    const cachedOnly = body.cachedOnly === true;
     const keys = ruleKeys(input);
     const hit = await readRule(keys);
-    const answer = (rule, cached) => ({ case: input, rule, cached, ruleToken: sign('rule', { case: input, rule }, 6 * 3600) });
+    const answer = (found, cached) => {
+      const rule = { ...found, expiresAt: new Date(expiryOf(found)).toISOString() };
+      const left = Math.max(1, Math.floor((expiryOf(found) - Date.now()) / 1000));
+      return { case: input, rule, cached, ruleToken: sign('rule', { case: input, rule }, Math.min(TOKEN_SECONDS, left)) };
+    };
 
-    if (hit.rule && !refresh) return answer(hit.rule, true);
+    if (hit.rule && !refresh) {
+      const rule = hit.rule;
+      if (!needsRecheck(rule)) return answer(rule, true);
+      const outcome = await recheck(rule, extractMany);
+      const now = new Date().toISOString();
+      const { changed, recheckFailedAt, ...clean } = rule;
+      if (outcome === 'same') {
+        const confirmed = { ...clean, verifiedAt: now };
+        await writeRule(keys, confirmed, hit.key);
+        return answer(confirmed, true);
+      }
+      if (outcome === 'gone') {
+        if (cachedOnly) {
+          await dropRule(hit.key);
+          throw new UserError('The official page has changed since this answer was stored. Search again.', 404);
+        }
+        try {
+          return answer(await search(input, keys, hit.key, reserveSite, refundSite), false);
+        } catch (error) {
+          if (!(error instanceof UserError)) throw error;
+        }
+      }
+      // Could not re-check, or could not search again: show what we have and say so.
+      const stale = { ...clean, recheckFailedAt: now, ...(outcome === 'gone' ? { changed: true } : {}) };
+      await writeRule(keys, stale, hit.key);
+      return answer(stale, true);
+    }
     // Lets a check of the live site look at stored answers without ever starting a search.
-    if (body.cachedOnly === true) throw new UserError('No recent answer is stored for this case.', 404);
+    if (cachedOnly) throw new UserError('No recent answer is stored for this case.', 404);
     if (hit.rule) {
       const open = Date.parse(hit.rule.checkedAt) + REFRESH_AFTER_MS;
       if (Date.now() < open) {
@@ -31,21 +89,6 @@ export default endpoint({
 
     const visitor = visitorKeys(req, res);
     await ensureAllowed(visitor);
-    const started = Date.now();
-    const rule = await findRule(input, {
-      generate: async (args) => {
-        await reserve(visitor);
-        try {
-          return await generateJson(args);
-        } catch (error) {
-          await refund(visitor);
-          throw error;
-        }
-      },
-    });
-    timed('rule search total', started);
-    // A proven monthly figure is worth keeping too. A result with no figure is not stored.
-    if (rule.found || rule.partial) await writeRule(keys, rule, hit.key);
-    return answer(rule, false);
+    return answer(await search(input, keys, hit.key, () => reserve(visitor), () => refund(visitor)), false);
   },
 });
