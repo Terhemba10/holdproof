@@ -1,4 +1,4 @@
-import { h, link, api, loading, fail, empty, money, day, moment, caseText, facts } from './common.js';
+import { h, link, api, loading, fail, empty, money, day, moment, caseText, facts, supportLine } from './common.js';
 
 const form = document.getElementById('verify-form');
 const output = document.getElementById('verify-result');
@@ -38,7 +38,8 @@ function show({ status, report }) {
         ...report.sources.map((s) => [`${s.type === 'wallet' ? 'Wallet' : 'Exchange'} ${s.label}`, `${money(s.usd, 'USD')} read ${moment(s.at)}`]),
       ]),
       report.rule.urls.length ? [h('h3', {}, 'Official sources'), h('ul', {}, report.rule.urls.map((u) => h('li', {}, link(u))))] : null,
-      h('p', { class: 'muted' }, "Supporting evidence, not an official proof of funds. Not endorsed by any government. A wallet signature shows control of a key, not the owner's legal name."),
+      h('p', { class: 'muted' }, "Not endorsed by any government. A wallet signature shows control of a key, not the owner's legal name."),
+      h('p', { class: 'support' }, supportLine(report.rule.checked)),
     ),
   );
 }

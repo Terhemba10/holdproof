@@ -36,6 +36,8 @@ Copy `.env.example` to `.env` and fill it in yourself. Never commit `.env`.
 | `GEMINI_MODEL` | Optional, default `gemini-3.8-flash` |
 | `IP_SALT` | 32+ random characters that scramble addresses for the daily limit (needed on Vercel) |
 | `DAILY_AI_CAP` | Optional, site-wide AI rule searches per day, default 12 |
+| `VISITOR_DAILY_LIMIT` | Optional, new searches per visitor per day, default 5 |
+| `CRON_SECRET` | Optional, 16+ random characters. Without it the daily warm-up does not run |
 | `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Added by the Upstash Redis integration (needed on Vercel) |
 
 ```powershell
@@ -58,28 +60,57 @@ Open http://localhost:3200.
 
 ## How it is built
 
-- Plain JavaScript (ES modules), static pages in `public/`, serverless functions in `api/`, shared code in `lib/`. No database; Redis holds only daily counters and cached rules.
+- Plain JavaScript (ES modules), static pages in `public/`, serverless functions in `api/`, shared code in `lib/`. No database; Redis holds only daily counters and researched rules.
 - CoinStats API: wallet balances, exchange balances, coin data and currency rates.
-- Tavily: web search and page text. Google Gemini (Interactions API, `store: false`): reading the pages. If the main model is overloaded, `gemini-3.6-flash` and then `gemini-3.5-flash-lite` are tried.
+- Tavily: web search and page text. Google Gemini (Interactions API, `store: false`): reading the pages. Each model gets one try; if it is slow or overloaded, `gemini-3.6-flash` and then `gemini-3.5-flash-lite` are tried.
 - For Australian study visas the amount is set in law, so legislation.gov.au is searched too and read in full.
-- A monthly or yearly figure is replaced if another official page states a somewhat higher one for the same requirement.
+- If another official page gives a different monthly or yearly figure for the same requirement, both are shown with their sources and dates, the higher one is marked, and the total uses the higher one.
+- Each figure shows the "last updated" or "applies from" date written on its page, or says there is none.
 - Currency rates come from CoinStats; QAR, OMR and JOD use their official US dollar pegs.
 - HMAC-SHA256 signed tokens carry the rule, balances and report between steps, so the browser cannot change them.
 
 ## Daily limits
 
-3 new rule searches per visitor and 12 for the whole site per UTC day. Cached routes (24 hours) do not count. Counters live in Upstash Redis; on your computer they are in memory. Without storage or `IP_SALT`, the live site refuses new searches rather than run them uncounted.
+5 new rule searches per visitor (`VISITOR_DAILY_LIMIT`) and `DAILY_AI_CAP` for the whole site per UTC day. A search whose AI call fails is not counted. Without storage or `IP_SALT`, the live site refuses new searches rather than run them uncounted.
 
-A search whose AI call fails is not counted. The Redis database may be shared: every key starts with `holdproof:` and expires (counters after 26 hours, cached rules after 24), and only GET, MGET, SET and INCRBY are used.
+## Shared rules
+
+A found rule is stored under destination, purpose and application month, and the next person who needs it gets it free, with nothing counted. It is stored under the nationality and residence as well ("person-specific") unless the AI says the pages set no condition for any group **and** the cited pages contain no word about nationalities, exemptions, scholarships, residence or any other country's name. Expect most rules to be person-specific.
+
+Rules are reused for 24 hours, or 72 when every figure has an "applies from" date more than 60 days old, the pages agree and nothing announces a change. "Check again now" spends one check and is blocked for an hour after a search.
+
+## Daily warm-up
+
+At 09:00 UTC, after Google's quota resets, `/api/warm` researches up to 6 popular study destinations (2 if searches take over 60 seconds) for applications a month ahead. It has its own budget of 6 a day, counts toward the site cap, never touches visitors' counts and only stores shared rules. A destination whose rule was person-specific is skipped for a week.
+
+## The old 15 percent rule
+
+The first version silently replaced a figure with one up to 15% higher from another official page. It was needed for one real case: UK student living costs in London, where two gov.uk pages gave different monthly amounts because one had not been updated. It was removed because it hid the disagreement. Now both are shown.
+
+## Redis
+
+The database may be shared: every key starts with `holdproof:` and expires (counters 26 hours, rules up to 72 hours, warm-up skips 7 days), and only GET, MGET, SET and INCRBY are used.
+
+| Action | Commands |
+|---|---|
+| New search | 9 |
+| Stored answer | 1 |
+| Blocked visitor | 2 |
+| Failed search | 14 |
 
 ## Known limits
 
 - The free Redis allowance (500,000 commands a month) may be shared with another project.
 - Changing network and clearing cookies gives a visitor extra searches.
-- A daily cap of 10 can be used up by a few visitors.
+- The daily site cap can be used up by a few visitors, and the warm-up uses part of it.
 - Google's free quota resets at around 11:00 AM GMT+3 (08:00 UTC), not at midnight, so one Google day can see more searches than the cap.
 - Failed searches are not counted, but they may still have used Google's quota.
-- A cached rule ignores the application date for up to 24 hours.
+- A stored rule is reused for any application date in the same month, for up to 72 hours.
+- The person-specific check reads words. A condition worded in a way it does not know could be shared by mistake.
+- The warm-up only helps visitors applying in the month it searched for.
+- Disagreements are found only for monthly and yearly living-cost or place-named figures that are within 30% below to 40% above. Totals and fees are not compared.
+- Dates are recognised in English only.
+- The progress message is timed in the browser; the server does not report its steps.
 
 ## How AI is used
 
@@ -107,7 +138,7 @@ If nothing passes, HoldProof says no official page supports an answer.
 - Not an official proof of funds. It shows balances at one moment, not their source or how long they were held.
 - A wallet signature shows control of a key, not a legal name. Smart contract wallets are not supported.
 - A verified quote shows the page says it. It cannot prove the AI picked the right visa category, so read the linked page. Amounts assume one adult without dependants.
-- Official pages can disagree or be out of date. The AI is told to take the higher figure, but code cannot enforce that: read the linked page.
+- Official pages can disagree or be out of date, and not every disagreement is detected: read the linked page.
 - Some government sites block search tools or publish amounts only in PDFs or tables. Those cases return "no supported amount".
 - The list of official domains is maintained by hand in `lib/official.js`; a country may be missing its immigration site.
 - Balances are read one at a time: money moved between your own wallets within an hour could be counted twice. One account per exchange.

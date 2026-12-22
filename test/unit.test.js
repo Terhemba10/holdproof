@@ -247,7 +247,7 @@ test('currencies CoinStats misses or renames are filled in', () => {
   assert.equal(rates.XOF, 623);
 });
 
-test('an overloaded AI model is retried, then a fallback model is used', async () => {
+test('an overloaded AI model is left after one try for a fallback model', async () => {
   const real = globalThis.fetch;
   const log = console.error;
   const models = [];
@@ -255,12 +255,12 @@ test('an overloaded AI model is retried, then a fallback model is used', async (
   console.error = () => {};
   globalThis.fetch = async (url, init) => {
     models.push(JSON.parse(init.body).model);
-    if (models.length < 3) return new Response('{}', { status: 503 });
+    if (models.length < 2) return new Response('{}', { status: 503 });
     return new Response(JSON.stringify({ status: 'completed', steps: [{ type: 'model_output', content: [{ type: 'text', text: '{"ok":true}' }] }] }));
   };
   try {
     assert.deepEqual(await generateJson({ system: 's', input: 'i', schema: {} }, { pause: 0 }), { ok: true });
-    assert.deepEqual(models, ['gemini-3.8-flash', 'gemini-3.8-flash', 'gemini-3.6-flash']);
+    assert.deepEqual(models, ['gemini-3.8-flash', 'gemini-3.6-flash']);
   } finally {
     globalThis.fetch = real;
     console.error = log;
@@ -282,7 +282,7 @@ test('a stated total for the same quote proves the number of months', () => {
   assert.equal(checkExtraction({ ...raw, components: [{ ...raw.components[0], months: 9 }] }, [source], 'DE').found, false);
 });
 
-test('a higher figure on another official page replaces an older one', () => {
+test('two official figures are both shown, the higher one marked, neither replaced', () => {
   const older = '£1,529 for each month of your course (up to a maximum of 9 months), if you are studying in London';
   const newer = '£1,570 per month (for up to 9 months) for courses in London';
   const other = '£1,203 per month (for up to 9 months) for courses outside London';
@@ -290,7 +290,10 @@ test('a higher figure on another official page replaces an older one', () => {
   const raw = { found: true, currency: 'GBP', cryptoStance: 'not_stated', holdingPeriodDays: 0, components: [{ label: 'l', amount: 1529, period: 'month', months: 9, sourceIndex: 0, quote: older }] };
   const result = checkExtraction(raw, sources, 'GB');
   assert.equal(result.amount, 14130);
-  assert.equal(result.components[0].url, 'https://www.gov.uk/b');
+  assert.equal(result.lowerAmount, 13761);
+  const [part] = result.components;
+  assert.equal(part.url, 'https://www.gov.uk/a', 'the quote the AI chose is kept');
+  assert.deepEqual(part.figures.map((f) => [f.amount, f.url, f.higher]), [[1570, 'https://www.gov.uk/b', true], [1529, 'https://www.gov.uk/a', false]]);
 });
 
 test('a bare table cell is widened to include its heading', () => {

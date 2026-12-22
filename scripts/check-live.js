@@ -63,7 +63,7 @@ if (process.argv.includes('--wallets')) {
 await step('CoinStats credits left', async () => String(await credits()));
 for (const destination of ['GB', 'CA', 'DE']) {
   await step(`Tavily + Gemini student rule for ${destination}`, async () => {
-    const rule = await findRule({ nationality: 'NG', residence: 'QA', destination, purpose: 'study', applicationDate: '2027-08-01' });
+    const rule = await findRule({ nationality: 'NG', residence: 'QA', destination, purpose: 'study', applicationDate: new Date(Date.now() + 240 * 864e5).toISOString().slice(0, 10) });
     const what = rule.found ? `${rule.currency} ${rule.amount}, held ${rule.holding.days} days, crypto ${rule.crypto.stance}` : `no supported amount (${rule.problems.join(' ') || 'none stated'})`;
     return `${what}; pages: ${rule.searched.map((s) => new URL(s.url).hostname).join(', ') || 'none'}`;
   });

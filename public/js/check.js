@@ -1,5 +1,5 @@
 import { COUNTRIES, PURPOSES } from './countries.js';
-import { h, link, api, load, save, loading, fail, ruleDetails, caseText, moment } from './common.js';
+import { h, link, api, load, save, loading, fail, ruleDetails, caseText, progressText } from './common.js';
 
 const form = document.getElementById('case-form');
 const output = document.getElementById('rule');
@@ -14,6 +14,40 @@ form.elements.applicationDate.min = new Date().toISOString().slice(0, 10);
 const state = load();
 if (state.case) for (const [key, value] of Object.entries(state.case)) if (form.elements[key]) form.elements[key].value = value;
 
+const HOUR = 3600 * 1000;
+const clock = (ms) => new Date(ms).toISOString().slice(11, 16);
+
+function refreshControls(input, rule) {
+  const open = Date.parse(rule.checkedAt) + HOUR;
+  const waiting = Date.now() < open;
+  const status = h('div', { 'aria-live': 'polite' });
+  const again = h('button', { type: 'button', class: 'button button-second', disabled: waiting }, 'Check again now');
+  again.addEventListener('click', () => search({ ...input, refresh: true }, again, status));
+  const note = waiting
+    ? `Checked less than an hour ago. You can check again after ${clock(open)} UTC.`
+    : 'Searches the official pages again. It uses one of your free checks.';
+  return h('div', {}, h('p', { class: 'actions' }, again), h('p', { class: 'muted' }, note), status);
+}
+
+/** Run a search, telling the visitor what is happening. A failed re-check keeps the old answer. */
+async function search(input, control, target) {
+  control.disabled = true;
+  const started = Date.now();
+  const tick = () => loading(target, progressText(Math.round((Date.now() - started) / 1000)));
+  tick();
+  const timer = setInterval(tick, 1000);
+  try {
+    const data = await api('rule', input);
+    save({ case: data.case, rule: data.rule, ruleToken: data.ruleToken, report: null });
+    show(data);
+  } catch (error) {
+    fail(target, error.message);
+  } finally {
+    clearInterval(timer);
+    control.disabled = false;
+  }
+}
+
 function show({ case: input, rule }) {
   output.replaceChildren(
     h('section', { class: 'card' },
@@ -21,7 +55,8 @@ function show({ case: input, rule }) {
       h('p', { class: 'muted' }, caseText(input)),
       ...ruleDetails(rule),
       !rule.found && rule.searched?.length ? [h('h3', {}, 'Official pages we looked at'), h('ul', {}, rule.searched.map((s) => h('li', {}, link(s.url, s.title))))] : null,
-      h('p', { class: 'muted' }, `Rule last checked: ${moment(rule.checkedAt)}. This is supporting evidence, not an official proof of funds, and no government endorses it. Check the linked pages before you apply.`),
+      h('p', { class: 'muted' }, 'No government endorses this site.'),
+      refreshControls(input, rule),
       h('p', { class: 'actions' }, h('a', { class: 'button', href: '/holdings' }, 'Next: add my holdings')),
     ),
   );
@@ -41,15 +76,5 @@ form.addEventListener('submit', async (event) => {
   event.preventDefault();
   const input = Object.fromEntries(new FormData(form));
   if (Object.values(input).some((v) => !v)) return fail(output, 'Fill in all five fields.');
-  button.disabled = true;
-  loading(output, 'Searching official government pages and checking the quotes. This can take up to a minute.');
-  try {
-    const data = await api('rule', input);
-    save({ case: data.case, rule: data.rule, ruleToken: data.ruleToken, report: null });
-    show(data);
-  } catch (error) {
-    fail(output, error.message);
-  } finally {
-    button.disabled = false;
-  }
+  await search(input, button, output);
 });

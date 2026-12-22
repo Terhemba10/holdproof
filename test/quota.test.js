@@ -9,7 +9,7 @@ import { visitorKeys, ensureAllowed, reserve } from '../lib/quota.js';
 import { network } from '../lib/visitor.js';
 import { localReset } from '../public/js/common.js';
 
-for (const name of ['VERCEL', 'DAILY_AI_CAP', 'KV_REST_API_URL', 'KV_REST_API_TOKEN', 'UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN']) delete process.env[name];
+for (const name of ['VERCEL', 'DAILY_AI_CAP', 'VISITOR_DAILY_LIMIT', 'CRON_SECRET', 'KV_REST_API_URL', 'KV_REST_API_TOKEN', 'UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN']) delete process.env[name];
 Object.assign(process.env, {
   REPORT_SECRET: 'test-secret-that-is-long-enough-for-hmac-use-0123',
   IP_SALT: 'test-salt-long-enough-0123456789',
@@ -24,6 +24,7 @@ const reply = (data, status = 200) => new Response(JSON.stringify(data), { statu
 let aiCalls = 0;
 let searches = 0;
 let aiStatus = 200;
+let appliesToEveryone = false;
 const logged = [];
 
 async function fakeFetch(input, init = {}) {
@@ -35,7 +36,7 @@ async function fakeFetch(input, init = {}) {
   }
   aiCalls += 1;
   if (aiStatus !== 200) return reply({}, aiStatus);
-  const answer = { found: true, currency: 'GBP', cryptoStance: 'not_stated', holdingPeriodDays: 0, components: [{ label: 'Living costs', amount: 1529, period: 'month', months: 9, sourceIndex: 0, quote: PAGE }] };
+  const answer = { found: true, appliesToEveryone, currency: 'GBP', cryptoStance: 'not_stated', holdingPeriodDays: 0, components: [{ label: 'Living costs', amount: 1529, period: 'month', months: 9, sourceIndex: 0, quote: PAGE }] };
   return reply({ status: 'completed', steps: [{ type: 'model_output', content: [{ type: 'text', text: JSON.stringify(answer) }] }] });
 }
 
@@ -73,25 +74,33 @@ async function check(route, { ip = '203.0.113.7', cookie } = {}) {
   return { status: res.status, data: await res.json(), cookie: res.headers.get('set-cookie')?.split(';')[0] };
 }
 
-test('a visitor gets three checks a day and the fourth is refused without calling the AI', async () => {
+test('a visitor gets five new searches a day and the sixth is refused without calling the AI', async () => {
   const { cookie } = await check(0);
-  assert.equal((await check(1, { cookie })).status, 200);
-  assert.equal((await check(2, { cookie })).status, 200);
-  const fourth = await check(3, { cookie });
-  assert.equal(fourth.status, 429);
-  assert.equal(fourth.data.error, 'You have used 3 of 3 free checks today. They reset at 00:00 UTC.');
-  assert.match(fourth.data.resetsAt, /T00:00:00\.000Z$/);
-  assert.equal(aiCalls, 3);
-  assert.equal(searches, 6, 'a refused check costs no search either');
+  for (const route of [1, 2, 3, 4]) assert.equal((await check(route, { cookie })).status, 200);
+  const sixth = await check(5, { cookie });
+  assert.equal(sixth.status, 429);
+  assert.equal(sixth.data.error, 'You have used 5 of 5 free checks today. They reset at 00:00 UTC.');
+  assert.match(sixth.data.resetsAt, /T00:00:00\.000Z$/);
+  assert.equal(aiCalls, 5);
+  assert.equal(searches, 10, 'a refused check costs no search either');
+});
+
+test('VISITOR_DAILY_LIMIT changes the limit', async () => {
+  process.env.VISITOR_DAILY_LIMIT = '1';
+  try {
+    const { cookie } = await check(0);
+    assert.equal((await check(1, { cookie })).data.error, 'You have used 1 of 1 free checks today. They reset at 00:00 UTC.');
+  } finally {
+    delete process.env.VISITOR_DAILY_LIMIT;
+  }
 });
 
 test('clearing the cookie or changing address alone does not give more checks', async () => {
   const { cookie } = await check(0);
-  await check(1, { cookie });
-  await check(2, { cookie });
-  assert.equal((await check(3)).status, 429, 'same address, no cookie');
-  assert.equal((await check(3, { ip: '198.51.100.9', cookie })).status, 429, 'same cookie, new address');
-  assert.equal((await check(3, { ip: '198.51.100.9' })).status, 200);
+  for (const route of [1, 2, 3, 4]) await check(route, { cookie });
+  assert.equal((await check(5)).status, 429, 'same address, no cookie');
+  assert.equal((await check(5, { ip: '198.51.100.9', cookie })).status, 429, 'same cookie, new address');
+  assert.equal((await check(5, { ip: '198.51.100.9' })).status, 200);
 });
 
 test('a cached route does not count, keeps its quotes and date, and works after the limit', async () => {
@@ -102,8 +111,7 @@ test('a cached route does not count, keeps its quotes and date, and works after 
   assert.equal(again.data.rule.checkedAt, first.data.rule.checkedAt);
   assert.equal(again.data.rule.components[0].quote, PAGE);
   assert.equal(again.data.rule.components[0].url, 'https://www.gov.uk/student-visa/money');
-  await check(1, { cookie });
-  await check(2, { cookie });
+  for (const route of [1, 2, 3, 4]) await check(route, { cookie });
   assert.equal((await check(0, { cookie })).status, 200);
 });
 
@@ -123,9 +131,9 @@ const response = { setHeader() {} };
 test('counts start again at the next UTC day', async () => {
   const at = (iso) => visitorKeys({ ...request, headers: { ...request.headers } }, response, new Date(iso));
   const today = at('2027-01-01T23:59:00Z');
-  for (let n = 0; n < 3; n += 1) await reserve(today);
-  await assert.rejects(reserve(today), /3 of 3/);
-  await assert.rejects(ensureAllowed(today), /3 of 3/);
+  for (let n = 0; n < 5; n += 1) await reserve(today);
+  await assert.rejects(reserve(today), /5 of 5/);
+  await assert.rejects(ensureAllowed(today), /5 of 5/);
   await reserve(at('2027-01-02T00:00:00Z'));
 });
 
@@ -213,16 +221,19 @@ test('every Redis key has the holdproof prefix and an expiry, using few commands
     assert.equal(redis.commands.length, 9, 'a new search');
     await check(0, { cookie: first.cookie });
     assert.equal(redis.commands.length, 10, 'a cache hit is one command');
-    await check(1, { cookie: first.cookie });
-    await check(2, { cookie: first.cookie });
-    assert.equal((await check(3, { cookie: first.cookie })).status, 429);
+    for (const route of [1, 2, 3, 4]) await check(route, { cookie: first.cookie });
+    let sent = redis.commands.length;
+    assert.equal((await check(5, { cookie: first.cookie })).status, 429);
+    assert.equal(redis.commands.length - sent, 2, 'a blocked visitor');
     aiStatus = 503;
-    await check(4, { ip: '192.0.2.50' });
+    sent = redis.commands.length;
+    await check(5, { ip: '192.0.2.50' });
+    assert.equal(redis.commands.length - sent, 14, 'a failed search');
     for (const [name, ...args] of redis.commands) {
       assert.ok(['GET', 'MGET', 'SET', 'INCRBY'].includes(name), name);
       const keys = name === 'MGET' ? args : [args[0]];
       for (const key of keys) assert.ok(key.startsWith('holdproof:'), key);
-      if (name === 'SET') assert.ok(args[args.indexOf('EX') + 1] <= 26 * 3600 && args.includes('EX'), 'expiry');
+      if (name === 'SET') assert.ok(args.includes('EX') && args[args.indexOf('EX') + 1] > 0 && args[args.indexOf('EX') + 1] <= 72 * 3600, 'expiry');
     }
     // Every counter is created with its expiry in the same transaction that counts it.
     redis.commands.forEach(([name, key], i) => {
@@ -276,7 +287,7 @@ test('if Redis is unreachable, new searches stop but readable cached rules are s
     const working = globalThis.fetch;
     // Reading works; counting does not.
     globalThis.fetch = async (input, init) => {
-      if (String(input).startsWith('https://redis.example') && JSON.parse(init.body)[0] !== 'GET') throw new TypeError('unreachable');
+      if (String(input).startsWith('https://redis.example') && JSON.parse(init.body)[0] !== 'MGET') throw new TypeError('unreachable');
       return working(input, init);
     };
     aiCalls = 0;

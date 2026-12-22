@@ -36,6 +36,19 @@ export function localReset(iso, timeZone) {
   return `On your clock that is ${when.replace(' at ', ' ')}.`;
 }
 
+/** What is probably happening after this many seconds. It is timed, not reported by the server. */
+export function progressText(seconds) {
+  const step =
+    seconds < 4
+      ? 'Looking for a recent answer'
+      : seconds < 12
+        ? 'Searching official government pages'
+        : seconds < 40
+          ? 'Reading the pages and checking each quote'
+          : 'Still working: the AI service is slow just now';
+  return `${step}… ${seconds} seconds. A new search can take up to a minute and a half.`;
+}
+
 export function loading(target, text) {
   target.replaceChildren(h('div', { class: 'notice notice-loading', role: 'status' }, h('span', { class: 'spinner', 'aria-hidden': 'true' }), h('span', {}, text)));
 }
@@ -92,20 +105,44 @@ export function facts(rows) {
   return h('dl', { class: 'facts' }, rows.filter(Boolean).map(([term, value]) => h('div', {}, h('dt', {}, term), h('dd', {}, value))));
 }
 
-export function quoteBlock(item) {
-  return h('figure', { class: 'quote' }, h('blockquote', {}, item.quote), h('figcaption', {}, link(item.url, item.title), h('span', { class: 'url' }, item.url)));
+/** Only dates read from the official page are shown. */
+export function dateText(item) {
+  // Answers stored before dates were read say so, rather than claim the page has none.
+  if (item.effective === undefined && item.updated === undefined) return 'Date not read in this stored answer';
+  const parts = [];
+  if (item.effective) parts.push(`Applies from ${day(item.effective)}`);
+  if (item.updated) parts.push(`Page last updated ${day(item.updated)}`);
+  return parts.join('. ') || 'No date on the page';
 }
+
+export function quoteBlock(item) {
+  return h('figure', { class: 'quote' }, h('blockquote', {}, item.quote), h('figcaption', {}, link(item.url, item.title), h('span', { class: 'url' }, item.url), h('span', { class: 'date' }, dateText(item))));
+}
+
+export const supportLine = (checkedAt) =>
+  `Supporting evidence, not official proof. Confirm on the official page linked here. Last checked: ${checkedAt ? moment(checkedAt) : 'not recorded'}.`;
+
+export const scopeText = (scope) =>
+  scope === 'shared'
+    ? 'Shared rule: the passages we used mention no condition for a particular nationality, residence or group.'
+    : 'Kept for your case: the official pages mention conditions for some nationalities, residents or groups, or we could not rule that out.';
 
 export function ruleDetails(rule) {
   const parts = [];
   if (rule.found) {
     parts.push(h('p', { class: 'amount' }, money(rule.amount, rule.currency)));
+    if (rule.lowerAmount) parts.push(h('p', {}, `Higher total shown above. With the lower figure the total would be ${money(rule.lowerAmount, rule.currency)}.`));
   } else {
     parts.push(h('p', { class: 'notice notice-warn' }, 'No official page we checked supports an amount for this case, so we are not giving one. Check the government website of your destination.'));
   }
   for (const c of rule.components || []) {
     const per = c.period === 'total' ? '' : ` per ${c.period}${c.months ? `, for ${c.months} months` : ''}`;
-    parts.push(h('h3', {}, `${c.label}: ${money(c.amount, rule.currency)}${per}`), quoteBlock(c));
+    if (c.figures) {
+      parts.push(h('h3', {}, `${c.label}: official pages disagree`), h('p', { class: 'notice notice-warn' }, 'These official pages give different figures. Both are shown. The total above uses the higher one, so that you do not come up short.'));
+      for (const f of c.figures) parts.push(h('p', { class: 'figure' }, h('strong', {}, `${money(f.amount, rule.currency)}${per}`), f.higher ? ' (higher)' : ' (lower)'), quoteBlock(f));
+    } else {
+      parts.push(h('h3', {}, `${c.label}: ${money(c.amount, rule.currency)}${per}`), quoteBlock(c));
+    }
     if (c.monthsQuote && c.monthsQuote !== c.quote) parts.push(quoteBlock({ ...c, quote: c.monthsQuote }));
   }
   if (rule.holding?.days) parts.push(h('h3', {}, `Money must be held for ${rule.holding.days} days`), quoteBlock(rule.holding));
@@ -115,5 +152,7 @@ export function ruleDetails(rule) {
   else if (rule.crypto.stance === 'not_accepted') parts.push(h('p', {}, 'An official page says crypto does not count.'), quoteBlock(rule.crypto));
   else parts.push(h('p', {}, 'The official pages we checked do not say crypto counts, so plan on having the money in a bank account.'));
   if (rule.problems?.length) parts.push(h('ul', { class: 'notice notice-warn' }, rule.problems.map((p) => h('li', {}, p))));
+  if (rule.scope) parts.push(h('p', { class: 'muted' }, scopeText(rule.scope)));
+  parts.push(h('p', { class: 'support' }, supportLine(rule.checkedAt)));
   return parts;
 }

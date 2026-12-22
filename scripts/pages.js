@@ -77,7 +77,7 @@ ${noscript}
     <label>Application date<input type="date" name="applicationDate" required></label>
   </div>
   <p class="actions"><button type="submit" class="button">Find the money rule</button></p>
-  <p class="muted">3 free checks per day per visitor.</p>
+  <p class="muted">5 free new checks per day per visitor. Results someone already researched are free and instant.</p>
 </form>
 <div id="rule" aria-live="polite"></div>`,
   },
@@ -179,7 +179,10 @@ ${head('How It Works', 'What happens to your information, and where the limits a
 <h2>Reading your balances</h2>
 <p>A wallet signature shows you control the key for an address. It does not show your legal name. For exchanges you give a read-only API key after consenting. It is used once to ask CoinStats for balances and is never stored or logged. Balances come from the CoinStats API.</p>
 <h2>Daily limit and what we keep</h2>
-<p>Each visitor can run 3 new rule checks a day, and the whole site has a daily total, because the free AI allowance is small. To count checks we set one cookie and keep a scrambled, one-way code made from your internet address, never the address itself. A check that fails is not counted. The counts are deleted after about a day. A rule found for a route (nationality, residence, destination and purpose) is kept for 24 hours and shown to others asking about the same route, with the time it was last checked.</p>
+<p>Each visitor can run 5 new rule searches a day, and the whole site has a daily total, because the free AI allowance is small. A search that fails is not counted. To count searches we set one cookie and keep a scrambled, one-way code made from your internet address, never the address itself. The counts are deleted after about a day.</p>
+<p>A researched rule is kept by destination, purpose and application month and given to the next person who needs it, free and at once. If the official pages mention conditions for some nationalities, residents or groups, it is kept for that nationality and residence only. It is reused for 24 hours, or 72 hours when the pages give a start date more than 60 days old and no sign of a change. You can ask for a new check an hour after the last one.</p>
+<h2>Dates and disagreements</h2>
+<p>Each figure shows the dates written on its official page. "No date on the page" means we found none in the text we read. When two official pages give different figures we show both.</p>
 <p>Tokens are ignored if they have no market rank, very little daily trading or a value under one US dollar, or if their name looks like an advert.</p>
 <h2>The calculations</h2>
 <ul>

@@ -1,48 +1,50 @@
-import { endpoint } from '../lib/http.js';
+import { endpoint, UserError } from '../lib/http.js';
 import { validateCase } from '../lib/validate.js';
 import { findRule } from '../lib/rules.js';
 import { generateJson } from '../lib/gemini.js';
 import { visitorKeys, ensureAllowed, reserve, refund } from '../lib/quota.js';
-import { getStore, PREFIX } from '../lib/store.js';
+import { ruleKeys, readRule, writeRule, REFRESH_AFTER_MS } from '../lib/cache.js';
+import { timed } from '../lib/timing.js';
 import { sign } from '../lib/tokens.js';
 
-const CACHE_SECONDS = 24 * 3600;
-
-// Cached rules are public page quotes, shared by everyone asking about the same route.
-const routeKey = (c) => `${PREFIX}cache:v1:${c.nationality}:${c.residence}:${c.destination}:${c.purpose}`;
-
-async function cached(key) {
-  try {
-    const value = await getStore()?.get(key);
-    return value ? JSON.parse(value) : null;
-  } catch {
-    return null;
-  }
-}
+const clock = (ms) => new Date(ms).toISOString().slice(11, 16);
 
 export default endpoint({
   name: 'rule',
   limit: { max: 8, windowMs: 600000, globalMax: 60 },
   async handler(body, req, res) {
     const input = validateCase(body);
-    const key = routeKey(input);
-    let rule = await cached(key);
-    if (!rule) {
-      const visitor = visitorKeys(req, res);
-      await ensureAllowed(visitor);
-      rule = await findRule(input, {
-        generate: async (args) => {
-          await reserve(visitor);
-          try {
-            return await generateJson(args);
-          } catch (error) {
-            await refund(visitor);
-            throw error;
-          }
-        },
-      });
-      if (rule.found) await getStore()?.set(key, JSON.stringify(rule), CACHE_SECONDS).catch(() => {});
+    const refresh = body.refresh === true;
+    const keys = ruleKeys(input);
+    const hit = await readRule(keys);
+    const answer = (rule, cached) => ({ case: input, rule, cached, ruleToken: sign('rule', { case: input, rule }, 6 * 3600) });
+
+    if (hit.rule && !refresh) return answer(hit.rule, true);
+    // Lets a check of the live site look at stored answers without ever starting a search.
+    if (body.cachedOnly === true) throw new UserError('No recent answer is stored for this case.', 404);
+    if (hit.rule) {
+      const open = Date.parse(hit.rule.checkedAt) + REFRESH_AFTER_MS;
+      if (Date.now() < open) {
+        throw new UserError(`This was checked less than an hour ago, at ${clock(Date.parse(hit.rule.checkedAt))} UTC. You can check again after ${clock(open)} UTC.`, 429);
+      }
     }
-    return { case: input, rule, ruleToken: sign('rule', { case: input, rule }, 6 * 3600) };
+
+    const visitor = visitorKeys(req, res);
+    await ensureAllowed(visitor);
+    const started = Date.now();
+    const rule = await findRule(input, {
+      generate: async (args) => {
+        await reserve(visitor);
+        try {
+          return await generateJson(args);
+        } catch (error) {
+          await refund(visitor);
+          throw error;
+        }
+      },
+    });
+    timed('rule search total', started);
+    if (rule.found) await writeRule(keys, rule, hit.key);
+    return answer(rule, false);
   },
 });

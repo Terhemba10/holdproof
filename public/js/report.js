@@ -1,4 +1,4 @@
-import { h, load, empty, money, day, moment, caseText, facts, ruleDetails } from './common.js';
+import { h, load, empty, money, day, moment, caseText, facts, ruleDetails, supportLine } from './common.js';
 
 const target = document.getElementById('report');
 const { report } = load();
@@ -65,7 +65,8 @@ function render() {
       ),
       h('ul', { class: 'notice notice-warn' }, report.disclaimers.map((d) => h('li', {}, d))),
       resultFacts(report.result),
-      h('section', { class: 'sheet-rule' }, h('h2', {}, 'The money rule'), ...ruleDetails(report.rule), h('p', { class: 'muted' }, `Official pages searched ${moment(report.rule.checkedAt)}.`)),
+      h('p', { class: 'support' }, supportLine(report.rule.checkedAt)),
+      h('section', { class: 'sheet-rule' }, h('h2', {}, 'The money rule'), ...ruleDetails(report.rule)),
       h('section', {}, h('h2', {}, 'Holdings'),
         report.holdings.map((s) =>
           h('div', {},
