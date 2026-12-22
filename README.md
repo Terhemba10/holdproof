@@ -102,6 +102,7 @@ The database may be shared: every key starts with `holdproof:` and expires (coun
 
 ## Known limits
 
+- On the live site the site-wide cap is 12 new searches a day, and the daily warm-up is switched on.
 - The free Redis allowance (500,000 commands a month) may be shared with another project.
 - Changing network and clearing cookies gives a visitor extra searches.
 - The daily site cap can be used up by a few visitors, and the warm-up uses part of it.
