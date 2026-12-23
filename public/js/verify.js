@@ -37,7 +37,7 @@ function show({ status, report }) {
         r.gap === null ? null : ['Gap', m(r.gap)],
         r.shortfall ? ['Still missing (includes 5% margin)', m(r.shortfall)] : null,
         r.convertBy ? ['Convert by', day(r.convertBy)] : null,
-        ...report.sources.map((s) => [`${s.type === 'wallet' ? 'Wallet' : 'Exchange'} ${s.label}`, `${money(s.usd, 'USD')} read ${moment(s.at)}`]),
+        ...report.sources.map((s) => [`${s.type === 'wallet' ? 'Wallet' : 'Exchange'} ${s.label}`, `${money(s.usd, 'USD')} read ${moment(s.at)}${s.n === undefined ? '' : `. Tokens counted: ${s.n}. Not counted: ${s.x}`}`]),
       ]),
       report.rule.urls.length ? [h('h3', {}, 'Official sources'), h('div', { class: 'sources' }, report.rule.urls.map(sourceLink))] : null,
       h('p', { class: 'muted' }, `Rule checked: ${report.rule.checked ? moment(report.rule.checked) : 'not recorded'}.`),

@@ -1,6 +1,7 @@
 // Declared bank money without a verdict, what counts as spam, and keeping the previous result.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { randomBytes } from 'node:crypto';
 import { cleanHoldings } from '../lib/holdings.js';
 import { readiness } from '../lib/calc.js';
 import { walletBalances } from '../lib/coinstats.js';
@@ -17,10 +18,45 @@ const PHANTOM = [
   ...Array.from({ length: 58 }, (_, i) => ({ coinId: `bsc${i}`, symbol: 'SAM', name: 'SAM', chain: 'binancesmartchain', amount: 8, price: i < 7 ? 0.000007 : 0, rank: 21000 + i, volume: 200000 })),
 ];
 
-test('rows worth nothing are not counted as spam', () => {
-  assert.deepEqual(cleanHoldings(PHANTOM), { assets: [], ignored: 0, totalUsd: 0 });
-  const priced = { coinId: 'x', symbol: 'X', name: 'Visit x.com', amount: 100, price: 2, rank: 5, volume: 1e9 };
-  assert.equal(cleanHoldings([priced]).ignored, 1, 'a priced advert token still is');
+test('every row with a balance is listed, counted or not', () => {
+  const result = cleanHoldings(PHANTOM);
+  assert.equal(result.assets.length + result.notCounted.length, PHANTOM.length);
+  assert.ok(result.totalUsd < 1, 'tiny values add next to nothing');
+  assert.ok(result.notCounted.every((t) => t.reason === 'No market price'));
+});
+
+test('a small token with real trading counts, a fake with a huge value does not', () => {
+  const small = { coinId: 'meme', symbol: 'MEME', name: 'Meme', amount: 1000, price: 0.002, rank: 9000, volume: 24000 };
+  const fake = { coinId: 'fake', symbol: 'FAKE', name: 'Fake', amount: 1e9, price: 5, rank: 20, volume: 300 };
+  const result = cleanHoldings([small, fake]);
+  assert.equal(result.totalUsd, 2);
+  assert.deepEqual(result.assets.map((a) => [a.symbol, a.thin]), [['MEME', true]]);
+  assert.deepEqual(result.notCounted.map((t) => [t.symbol, t.reason, t.usd]), [['FAKE', 'Too little trading', undefined]]);
+});
+
+test('10% of a day of trading is the line, across chains, and well-known coins are always counted', () => {
+  const token = { coinId: 't', symbol: 'T', name: 'T', amount: 50, price: 1, volume: 1000 };
+  assert.equal(cleanHoldings([token, { ...token, chain: 'base' }]).totalUsd, 100, 'exactly 10%');
+  assert.equal(cleanHoldings([token, { ...token, chain: 'base', amount: 51 }]).totalUsd, 0);
+  const btc = { coinId: 'bitcoin', symbol: 'BTC', name: 'Bitcoin', amount: 1, price: 90000 };
+  assert.equal(cleanHoldings([btc]).totalUsd, 90000);
+  assert.equal(cleanHoldings([{ ...btc, coinId: 'btc-copy', volume: 5 }]).totalUsd, 0, 'the name alone is not enough');
+  const reasons = cleanHoldings([{ ...token, name: 'Claim at x.com' }, { ...token, coinId: 'u', price: 0 }]).notCounted.map((t) => t.reason);
+  assert.deepEqual(reasons, ['No market price', 'Looks like a scam']);
+});
+
+test('a very long reading survives signing, the readiness result and the report', async () => {
+  const rows = Array.from({ length: 1500 }, (_, i) => ({ coinId: `c${i}`, symbol: `S${i}`, name: randomBytes(20).toString('hex'), amount: i + 0.123456789, price: i % 2 ? 1 : 0, volume: 1e9 }));
+  const cleaned = cleanHoldings(rows);
+  assert.equal(cleaned.assets.length, 750);
+  assert.equal(cleaned.notCounted.length, 750);
+  const token = sign('balance', { type: 'wallet', kind: 'evm', label: '0x1234…abcd', id: 'long', checkedAt: new Date().toISOString(), ...cleaned }, 3600);
+  assert.ok(token.length > 24000);
+  const made = await call(readinessApi, { ruleToken: sign('rule', { case: CASE, rule: NO_AMOUNT }, 3600), balanceTokens: [token] });
+  assert.equal(made.status, 200);
+  assert.equal(made.data.report.holdings[0].assets.length, 750);
+  const seen = await call(verifyApi, { token: made.data.report.token });
+  assert.deepEqual([seen.data.report.sources[0].n, seen.data.report.sources[0].x], [750, 750]);
 });
 
 test('rows reported for another address are dropped', async () => {

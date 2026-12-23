@@ -1,4 +1,4 @@
-import { h, api, load, save, loading, fail, empty, money, inCurrency, moment, caseText, refreshSaved, shortAmount } from './common.js';
+import { h, api, load, save, loading, fail, empty, money, inCurrency, moment, caseText, refreshSaved, shortAmount, usdValue, notCountedList } from './common.js';
 import { watchWallets, walletProblem } from './wallets.js';
 
 const $ = (id) => document.getElementById(id);
@@ -18,19 +18,19 @@ function renderCase() {
 }
 
 function assetsTable(source, rates, currency) {
-  if (!source.assets.length) return h('p', {}, 'No countable balances were found here.');
-  const value = (usd) => [h('td', { class: 'num', 'data-label': 'USD' }, money(usd, 'USD')), currency ? h('td', { class: 'num', 'data-label': currency }, money(inCurrency(usd, currency, rates), currency)) : null];
-  return h('div', { class: 'table-wrap' }, h('table', { class: 'stack' },
+  if (!source.assets.length) return h('div', {}, h('p', {}, 'No countable balances were found here.'), notCountedList(source));
+  const value = (usd) => [h('td', { class: 'num', 'data-label': 'USD' }, usdValue(usd)), currency ? h('td', { class: 'num', 'data-label': currency }, money(inCurrency(usd, currency, rates), currency)) : null];
+  return h('div', {}, h('div', { class: 'table-wrap' }, h('table', { class: 'stack' },
     h('thead', {}, h('tr', {}, h('th', {}, 'Asset'), h('th', { class: 'num' }, 'Amount'), h('th', { class: 'num' }, 'USD'), currency ? h('th', { class: 'num' }, currency) : null)),
     h('tbody', {}, source.assets.map((a) =>
       h('tr', {},
-        h('td', {}, h('strong', {}, a.symbol), h('span', { class: 'muted block' }, [a.name, a.chain.replace('-wallet', '')].filter(Boolean).join(' · '))),
+        h('td', {}, h('strong', {}, a.symbol), h('span', { class: 'muted block' }, [a.name, a.chain.replace('-wallet', '')].filter(Boolean).join(' · ')), a.thin ? h('span', { class: 'badge badge-warn' }, 'Thinly traded') : null),
         h('td', { class: 'num', 'data-label': 'Amount' }, shortAmount(a.amount)),
         value(a.usd),
       ),
     )),
     h('tfoot', {}, h('tr', {}, h('th', { colspan: '2' }, 'Total'), value(source.totalUsd))),
-  ));
+  )), notCountedList(source));
 }
 
 function renderBalances() {
@@ -42,7 +42,7 @@ function renderBalances() {
     ...sources.map(({ source, rates }) =>
       h('article', { class: 'card' },
         h('div', { class: 'row' },
-          h('div', {}, h('h3', {}, `${source.type === 'wallet' ? 'Wallet' : 'Exchange'} ${source.label}`), h('p', { class: 'muted' }, `Read ${moment(source.checkedAt)}. ${source.ignored} spam or illiquid token${source.ignored === 1 ? '' : 's'} ignored.`)),
+          h('div', {}, h('h3', {}, `${source.type === 'wallet' ? 'Wallet' : 'Exchange'} ${source.label}`), h('p', { class: 'muted' }, `Read ${moment(source.checkedAt)}.`)),
           h('button', { type: 'button', class: 'button button-second', onclick: () => remove(source.id) }, 'Remove'),
         ),
         assetsTable(source, rates, currency),

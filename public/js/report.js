@@ -1,4 +1,4 @@
-import { h, load, empty, money, day, moment, caseText, facts, ruleDetails, supportLine, shortAmount } from './common.js';
+import { h, load, empty, money, day, moment, caseText, facts, ruleDetails, supportLine, shortAmount, usdValue, notCountedList } from './common.js';
 
 const target = document.getElementById('report');
 const { report } = load();
@@ -74,12 +74,13 @@ function render() {
         report.holdings.map((s) =>
           h('div', {},
             h('h3', {}, `${s.type === 'wallet' ? 'Wallet (signature checked)' : 'Exchange (read-only key)'} ${s.label}`),
-            h('p', { class: 'muted' }, `Read ${moment(s.checkedAt)}. ${s.ignored} spam or illiquid token${s.ignored === 1 ? '' : 's'} ignored.`),
+            h('p', { class: 'muted' }, `Read ${moment(s.checkedAt)}.`),
             h('div', { class: 'table-wrap' }, h('table', { class: 'stack' },
               h('thead', {}, h('tr', {}, h('th', {}, 'Asset'), h('th', { class: 'num' }, 'Amount'), h('th', { class: 'num' }, 'USD'))),
-              h('tbody', {}, s.assets.map((a) => h('tr', {}, h('td', {}, `${a.symbol} ${a.chain.replace('-wallet', '')}`), h('td', { class: 'num', 'data-label': 'Amount' }, shortAmount(a.amount)), h('td', { class: 'num', 'data-label': 'USD' }, money(a.usd, 'USD'))))),
+              h('tbody', {}, s.assets.map((a) => h('tr', {}, h('td', {}, `${a.symbol} ${a.chain.replace('-wallet', '')}`, a.thin ? h('span', { class: 'badge badge-warn thin' }, 'Thinly traded') : null), h('td', { class: 'num', 'data-label': 'Amount' }, shortAmount(a.amount)), h('td', { class: 'num', 'data-label': 'USD' }, usdValue(a.usd))))),
               h('tfoot', {}, h('tr', {}, h('th', { colspan: '2' }, 'Total'), h('td', { class: 'num', 'data-label': 'USD' }, money(s.totalUsd, 'USD')))),
             )),
+            notCountedList(s),
           ),
         ),
         currency && report.result.crypto !== undefined ? h('p', {}, `All crypto in ${currency}: ${money(report.result.crypto, currency)} (${['QAR', 'OMR', 'JOD'].includes(currency) ? 'official fixed peg to the US dollar' : 'CoinStats exchange rate'}).`) : null,

@@ -8,6 +8,8 @@ import { buildReport } from '../lib/report.js';
 export default endpoint({
   name: 'readiness',
   limit: { max: 20, windowMs: 600000 },
+  // Signed readings carry every token. Vercel itself stops at 4.5 MB.
+  maxBody: 4 * 1024 * 1024,
   async handler(body) {
     const rule = verify('rule', body.ruleToken);
     if (!rule.ok) throw new UserError('The rule check is out of date. Run the readiness check again.', 401);

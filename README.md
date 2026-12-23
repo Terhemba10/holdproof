@@ -87,7 +87,7 @@ flowchart TD
   O --> G[Gemini proposes figures with quotes]
   G --> V[Code checks every quote] --> R
 
-  W[Wallet signature or exchange key] --> B[CoinStats balances] --> F[Filter spam and illiquid] --> T[Signed balance token]
+  W[Wallet signature or exchange key] --> B[CoinStats balances] --> F[Count what could be sold, list the rest] --> T[Signed balance token]
 
   R --> M[All sums done in code]
   T --> M
@@ -314,7 +314,7 @@ Open http://localhost:3200.
 npm test
 ```
 
-137 tests passed when this was written. They fake the outside services and need no keys.
+140 tests passed when this was written. They fake the outside services and need no keys.
 
 | Command | Does |
 |---|---|

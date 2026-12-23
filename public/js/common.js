@@ -24,6 +24,26 @@ export function shortAmount(n) {
   return n.toLocaleString('en', { maximumSignificantDigits: 4 });
 }
 
+/** A value in US dollars. A tiny one is not shown as nothing. */
+export const usdValue = (n) => (n > 0 && n < 0.005 ? 'under USD 0.01' : money(n, 'USD'));
+
+/** Every token that was left out, with why. Long lists start closed and open for printing. */
+export function notCountedList({ notCounted = [], unlisted = 0 }) {
+  const total = notCounted.length + unlisted;
+  if (!total) return null;
+  const box = h('details', { class: 'not-counted', open: total <= 10 },
+    h('summary', {}, `Not counted (${total.toLocaleString('en')})`),
+    h('p', { class: 'muted' }, 'These are not in the total.'),
+    h('ul', {}, notCounted.map((t) => h('li', {},
+      h('strong', {}, t.symbol), ` ${[t.name, t.chain.replace('-wallet', '')].filter((x) => x && x !== t.symbol).join(' · ')}`,
+      h('span', { class: 'block muted' }, `${shortAmount(t.amount)} held. ${t.reason}.`),
+    ))),
+    unlisted ? h('p', { class: 'muted' }, `${unlisted.toLocaleString('en')} more are not listed here. None of them are counted.`) : null,
+  );
+  globalThis.addEventListener?.('beforeprint', () => box.setAttribute('open', ''));
+  return box;
+}
+
 export const link = (url, text) =>
   /^https:\/\//.test(url) ? h('a', { href: url, target: '_blank', rel: 'noopener noreferrer' }, text || url) : h('span', {}, text || url);
 

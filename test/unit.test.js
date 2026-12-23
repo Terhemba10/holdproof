@@ -121,7 +121,7 @@ test('Solana signatures are accepted as base64 or base58', () => {
   assert.throws(() => normaliseAddress('solana', 'nope'));
 });
 
-test('spam and illiquid tokens are ignored', () => {
+test('spam and unsellable tokens are listed but not counted', () => {
   const good = { coinId: 'ethereum', symbol: 'ETH', name: 'Ethereum', chain: 'ethereum', amount: 2, price: 3000, rank: 2, volume: 1e9 };
   const result = cleanHoldings([
     good,
@@ -130,9 +130,10 @@ test('spam and illiquid tokens are ignored', () => {
     { ...good, coinId: 'norank', rank: 0 },
     { ...good, coinId: 'dust', amount: 0.0000001 },
   ]);
-  assert.equal(result.totalUsd, 6000);
-  assert.equal(result.assets.length, 1);
-  assert.equal(result.ignored, 3, 'dust worth next to nothing is left out, not called spam');
+  // Rank no longer matters, and tiny values count.
+  assert.equal(result.assets.length, 3);
+  assert.equal(result.totalUsd, 12000);
+  assert.deepEqual(result.notCounted.map((t) => t.reason), ['Too little trading', 'Looks like a scam']);
 });
 
 const page = {
