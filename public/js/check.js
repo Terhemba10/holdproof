@@ -1,4 +1,5 @@
 import { COUNTRIES, PURPOSES } from './countries.js';
+import { estimateCard } from './estimate.js';
 import { h, sourceLink, api, load, save, loading, fail, ruleDetails, caseText, progressText, refreshSaved } from './common.js';
 
 const form = document.getElementById('case-form');
@@ -63,6 +64,7 @@ function keepPrevious(message, tone) {
 }
 
 function show({ case: input, rule }, notices = []) {
+  const estimate = estimateCard(input, rule);
   output.replaceChildren(
     ...notices,
     h('section', { class: 'card' },
@@ -74,6 +76,7 @@ function show({ case: input, rule }, notices = []) {
       refreshControls(input, rule),
       h('p', { class: 'actions' }, h('a', { class: 'button', href: '/holdings' }, 'Next: add my holdings')),
     ),
+    ...(estimate ? [estimate] : []),
   );
 }
 

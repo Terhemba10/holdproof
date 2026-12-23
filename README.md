@@ -388,3 +388,10 @@ Inter font (SIL Open Font License). Balances and rates by the CoinStats API.
 - Sources show the site's own icon, fetched by `api/logo.js` from official sites only, or a building icon with the site name.
 - The AI reader tries the main model, two others, then the main one again, within 85 seconds.
 - My Holdings finds installed wallets (EIP-6963, Solana Wallet Standard, TronLink, Unisat, Xverse, Leather, OKX, QoreX). "View by address" is a preview only: it returns no signed token, so it cannot reach a total or a report. Limits: 5 a day per visitor, 10 per network, 30 for the site (`PREVIEW_DAILY_CAP`).
+
+## Budget estimate (Australia)
+
+Where no official money rule is found, the check page shows a "Budget estimate (not an official requirement)". It is never compared with a balance, and it is not part of a report.
+
+- Rents: the server reads the NSW, Victorian, Queensland and South Australian spreadsheets in memory (`lib/rents.js`) and stores only the figures, period, links and date checked (`holdproof:rent:` keys). They are refreshed weekly (`/api/rents`, daily cron). A failed refresh keeps the last figures; figures whose period ended more than a year ago are hidden.
+- Bond rules, visa fees and salary thresholds: `public/js/au-figures.js`, each with its official page and the date checked. These do not refresh by themselves.
