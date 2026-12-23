@@ -22,6 +22,7 @@ export const OTHERS = [
   ['soneium-wallet', 1868, 'Soneium'], ['sonic-wallet', 146, 'Sonic'], ['story-wallet', 1514, 'Story'], ['taiko-wallet', 167000, 'Taiko'],
   ['unichain-wallet', 130, 'Unichain'], ['worldchain-wallet', 480, 'World Chain'], ['xdc-wallet', 50, 'XDC'], ['zircuit-wallet', 48900, 'Zircuit'],
   ['zksync-era-wallet', 324, 'zkSync Era'], ['zora-wallet', 7777777, 'Zora'],
+  ['dymension-evm-wallet', 1100, 'Dymension EVM'], ['flow-wallet', 747, 'Flow EVM'], ['megaeth-wallet', 4326, 'MegaETH'], ['orderly-wallet', 291, 'Orderly'], ['robinhood-wallet', 4663, 'Robinhood Chain'],
 ].map(net);
 
 /** The one network of the other wallet types. */
