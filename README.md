@@ -100,7 +100,7 @@ flowchart TD
 2. **Official pages only** (`lib/official.js`). Government domain patterns of the destination country plus a hand-kept list. At most six pages.
 3. **Read** (`lib/gemini.js`). Long pages are cut to the passages about money. Gemini returns amounts, holding period and crypto stance, each with a quote. It is told to treat page text as untrusted data.
 4. **Check** (`checkExtraction`). Each quote must be on that official page, an amount quote must contain the amount, and the currency must be supported. Months and holding periods must be stated. "Crypto is accepted" needs a crypto quote with no refusal in it. Totals are computed in code.
-5. **Second read.** If no amount comes back but official pages carry money figures about living costs or required funds, only those passages are read once more, within the same 65-second AI budget.
+5. **Second read.** If no amount comes back but official pages carry money figures about living costs or required funds, only those passages are read once more, within the same 85-second AI budget.
 6. **Store.** Only answers with a confirmed figure or a quoted "no fixed amount" are kept.
 
 ### How balances are read
@@ -314,7 +314,7 @@ Open http://localhost:3200.
 npm test
 ```
 
-115 tests passed when this was written. They fake the outside services and need no keys.
+137 tests passed when this was written. They fake the outside services and need no keys.
 
 | Command | Does |
 |---|---|
@@ -377,3 +377,12 @@ Also not seen live: a real run of the daily warm-up, the 6-hour re-check, and th
 ## Credits
 
 Inter font (SIL Open Font License). Balances and rates by the CoinStats API.
+
+## Saved rules and sources
+
+- `data/rules.js` holds rules read by hand from official pages. One is shown as "Verified saved rule" only when its status is `approved`, its quote was seen in the last 3 weeks and it is not flagged. See `docs/SAVED-RULES.md`.
+- `api/recheck.js` runs weekly (Vercel Cron) and needs `CRON_SECRET`. Without it nothing is rechecked, and saved rules stop being shown 3 weeks after their last check.
+- Every other result is searched live and marked "Not yet verified".
+- Sources show the site's own icon, fetched by `api/logo.js` from official sites only, or a building icon with the site name.
+- The AI reader tries the main model, two others, then the main one again, within 85 seconds.
+- My Holdings finds installed wallets (EIP-6963, Solana Wallet Standard). "View by address" is a preview only: it returns no signed token, so it cannot reach a total or a report. Limits: 5 a day per visitor, 10 per network, 30 for the site (`PREVIEW_DAILY_CAP`).

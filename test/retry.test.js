@@ -19,7 +19,7 @@ const PAGE = { url: URL_NL, title: 'Required amounts income requirements', text:
 const HE = 'Higher professional education (hbo) or university€1.130,77';
 const NONE = { found: false, currency: 'EUR', components: [], cryptoStance: 'not_stated', holdingPeriodDays: 0, appliesToEveryone: true };
 const FOUND = { ...NONE, found: true, components: [{ label: 'Living costs', amount: 1130.77, period: 'month', sourceIndex: 0, quote: HE }] };
-const CASE = { nationality: 'NG', residence: 'QA', destination: 'NL', purpose: 'study', applicationDate: '2026-12-22' };
+const CASE = { nationality: 'NG', residence: 'QA', destination: 'NL', purpose: 'study', applicationDate: '2027-09-01' };
 
 /** A reader that gives these answers in turn, and remembers what it was asked. */
 function reader(...answers) {

@@ -134,7 +134,6 @@ ul.notice { padding-left: 2rem; }
 .quote blockquote::before { content: '“'; }
 .quote blockquote::after { content: '”'; }
 .quote figcaption { font-size: .85rem; }
-.url { display: block; color: var(--muted); font-size: .75rem; overflow-wrap: anywhere; }
 .result { background: #fff; border-radius: var(--radius); border: 1px solid var(--line); border-top: 5px solid var(--violet); padding: 1.5rem; margin-bottom: 1.5rem; }
 .result-warn { border-top-color: #c98a0c; }
 .result-bad { border-top-color: var(--red); }
@@ -202,3 +201,32 @@ tfoot th, tfoot td { font-weight: 700; color: var(--ink); border-bottom: 0; }
 .figure { margin-bottom: .25rem; }
 .support { font-size: .88rem; color: var(--muted); border-top: 1px solid var(--line); padding-top: .75rem; }
 .progress-time { color: var(--muted); }
+
+/* Sources: the site's logo and an arrow, big enough to tap. */
+.sources { display: flex; flex-wrap: wrap; gap: 8px; }
+.source-link { display: inline-flex; align-items: center; gap: 6px; min-width: 44px; min-height: 44px; padding: 0 10px; border: 1px solid currentColor; border-radius: 10px; text-decoration: none; }
+.source-logo { width: 24px; height: 24px; flex: none; object-fit: contain; }
+.source-name { font-size: 0.8rem; overflow-wrap: anywhere; }
+.source-arrow { font-size: 1.15rem; line-height: 1; }
+.places { margin: 0; padding: 0; list-style: none; }
+.badge { display: inline-block; padding: 2px 10px; border: 1px solid currentColor; border-radius: 999px; font-size: 0.8rem; font-weight: 600; }
+.badge-ok { color: #11603a; }
+.badge-warn { color: #7a4b00; }
+
+/* Wallet choices and address previews. */
+.wallet-choice { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; }
+.wallet-choice img, .wallet-letter { width: 24px; height: 24px; flex: none; border-radius: 6px; }
+.wallet-letter { display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--line); font-weight: 700; }
+.card-preview { margin-top: 1rem; border-style: dashed; }
+
+/* On a phone each row is stacked, so every number gets a line of its own. */
+@media (max-width: 500px) {
+  table.stack, table.stack tbody, table.stack tfoot, table.stack tr, table.stack th, table.stack td { display: block; }
+  table.stack thead { display: none; }
+  table.stack tr { padding: .5rem 0; border-bottom: 1px solid var(--line); }
+  table.stack th, table.stack td { border: 0; padding: .1rem 0; overflow-wrap: anywhere; }
+  table.stack td.num { display: flex; justify-content: space-between; gap: .75rem; white-space: nowrap; }
+  table.stack td.num::before { content: attr(data-label); color: var(--muted); font-weight: 400; }
+  table.stack td.num:empty { display: none; }
+  .card.card-preview { padding: .7rem; }
+}

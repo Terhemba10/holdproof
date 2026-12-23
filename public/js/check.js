@@ -1,5 +1,5 @@
 import { COUNTRIES, PURPOSES } from './countries.js';
-import { h, link, api, load, save, loading, fail, ruleDetails, caseText, progressText, refreshSaved } from './common.js';
+import { h, sourceLink, api, load, save, loading, fail, ruleDetails, caseText, progressText, refreshSaved } from './common.js';
 
 const form = document.getElementById('case-form');
 const output = document.getElementById('rule');
@@ -18,6 +18,8 @@ const HOUR = 3600 * 1000;
 const clock = (ms) => new Date(ms).toISOString().slice(11, 16);
 
 function refreshControls(input, rule) {
+  // A saved rule is rechecked by the weekly job, not on request.
+  if (rule.saved) return null;
   const open = Date.parse(rule.checkedAt) + HOUR;
   const amount = rule.found || rule.partial;
   const waiting = amount && Date.now() < open;
@@ -67,7 +69,7 @@ function show({ case: input, rule }, notices = []) {
       h('h2', {}, 'The money rule'),
       h('p', { class: 'muted' }, caseText(input)),
       ...ruleDetails(rule),
-      !rule.found && rule.searched?.length ? [h('h3', {}, 'Official pages we looked at'), h('ul', {}, rule.searched.map((s) => h('li', {}, link(s.url, s.title))))] : null,
+      !rule.found && rule.searched?.length ? [h('h3', {}, 'Official pages we looked at'), h('div', { class: 'sources' }, rule.searched.map((s) => sourceLink(s.url)))] : null,
       h('p', { class: 'muted' }, 'No government endorses this site.'),
       refreshControls(input, rule),
       h('p', { class: 'actions' }, h('a', { class: 'button', href: '/holdings' }, 'Next: add my holdings')),

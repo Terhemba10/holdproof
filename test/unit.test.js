@@ -279,7 +279,8 @@ test('a stated total for the same quote proves the number of months', () => {
   const source = { url: 'https://www.auswaertiges-amt.de/x', title: 't', text: quote };
   const raw = { found: true, currency: 'EUR', cryptoStance: 'not_stated', holdingPeriodDays: 0, components: [{ label: 'l', amount: 992, period: 'month', months: 12, sourceIndex: 0, quote }] };
   assert.equal(checkExtraction(raw, [source], 'DE').amount, 11904);
-  assert.equal(checkExtraction({ ...raw, components: [{ ...raw.components[0], months: 9 }] }, [source], 'DE').found, false);
+  // The sentence itself gives the yearly total, so a wrong number of months from the reader does not hide it.
+  assert.equal(checkExtraction({ ...raw, components: [{ ...raw.components[0], months: 9 }] }, [source], 'DE').amount, 11904);
 });
 
 test('two official figures are both shown, the higher one marked and used', () => {

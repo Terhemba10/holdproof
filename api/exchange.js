@@ -8,7 +8,9 @@ let cache = { at: 0, list: null };
 
 export async function exchangeList() {
   if (cache.list && Date.now() - cache.at < 36e5) return cache.list;
-  cache = { at: Date.now(), list: await supportedExchanges() };
+  // A wallet's private key can move money, so an exchange that asks for one is left out.
+  const all = await supportedExchanges();
+  cache = { at: Date.now(), list: all.filter((e) => !(e.connectionFields || []).some((f) => /privatekey|password/i.test(f.key))) };
   return cache.list;
 }
 

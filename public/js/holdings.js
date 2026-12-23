@@ -1,4 +1,5 @@
-import { h, api, load, save, loading, fail, empty, money, inCurrency, moment, caseText, refreshSaved } from './common.js';
+import { h, api, load, save, loading, fail, empty, money, inCurrency, moment, caseText, refreshSaved, shortAmount } from './common.js';
+import { watchWallets, walletProblem } from './wallets.js';
 
 const $ = (id) => document.getElementById(id);
 const walletStatus = $('wallet-status');
@@ -8,7 +9,7 @@ function renderCase() {
   const { case: input, rule } = load();
   $('case-summary').replaceChildren(
     input && rule
-      ? h('p', { class: 'notice' }, `${caseText(input)} ${rule.found ? `Required: ${money(rule.amount, rule.currency)}.` : rule.perMonth ? `Monthly figure: ${money(rule.perMonth, rule.currency)}. Number of months not confirmed.` : 'No total could be confirmed.'} `, h('a', { href: '/check' }, 'Change'))
+      ? h('p', { class: 'notice' }, `${caseText(input)} ${rule.places ? `${rule.places.map((p) => `${p.place}: ${p.total === null ? `${money(p.amount, rule.currency)} a month` : money(p.total, rule.currency)}`).join('. ')}. Use the line that applies to you; the result uses the highest.` : rule.found ? `Required: ${money(rule.amount, rule.currency)}.` : rule.perMonth ? `Monthly figure: ${money(rule.perMonth, rule.currency)}. Number of months not confirmed.` : 'No total could be confirmed.'} `, h('a', { href: '/check' }, 'Change'))
       : h('p', { class: 'notice notice-warn' }, 'You have not checked a money rule yet. ', h('a', { href: '/check' }, 'Start with the Readiness Check'), ' so we can compare your balances with it.'),
   );
   $('bank-label').textContent = rule?.currency ? `Money already in your bank, in ${rule.currency} (optional)` : 'Money already in your bank (optional)';
@@ -16,12 +17,27 @@ function renderCase() {
   $('bank-currency').hidden = !rule || Boolean(rule.currency);
 }
 
+function assetsTable(source, rates, currency) {
+  if (!source.assets.length) return h('p', {}, 'No countable balances were found here.');
+  const value = (usd) => [h('td', { class: 'num', 'data-label': 'USD' }, money(usd, 'USD')), currency ? h('td', { class: 'num', 'data-label': currency }, money(inCurrency(usd, currency, rates), currency)) : null];
+  return h('div', { class: 'table-wrap' }, h('table', { class: 'stack' },
+    h('thead', {}, h('tr', {}, h('th', {}, 'Asset'), h('th', { class: 'num' }, 'Amount'), h('th', { class: 'num' }, 'USD'), currency ? h('th', { class: 'num' }, currency) : null)),
+    h('tbody', {}, source.assets.map((a) =>
+      h('tr', {},
+        h('td', {}, h('strong', {}, a.symbol), h('span', { class: 'muted block' }, [a.name, a.chain.replace('-wallet', '')].filter(Boolean).join(' · '))),
+        h('td', { class: 'num', 'data-label': 'Amount' }, shortAmount(a.amount)),
+        value(a.usd),
+      ),
+    )),
+    h('tfoot', {}, h('tr', {}, h('th', { colspan: '2' }, 'Total'), value(source.totalUsd))),
+  ));
+}
+
 function renderBalances() {
   const { sources = [], rule } = load();
   const target = $('balances');
   if (!sources.length) return target.replaceChildren(empty('Nothing connected yet', 'Connect a wallet or exchange above to see your balances.'));
   const currency = rule?.found && rule.currency !== 'USD' ? rule.currency : null;
-  const value = (usd, rates) => [h('td', { class: 'num' }, money(usd, 'USD')), currency ? h('td', { class: 'num' }, money(inCurrency(usd, currency, rates), currency)) : null];
   target.replaceChildren(
     ...sources.map(({ source, rates }) =>
       h('article', { class: 'card' },
@@ -29,19 +45,7 @@ function renderBalances() {
           h('div', {}, h('h3', {}, `${source.type === 'wallet' ? 'Wallet' : 'Exchange'} ${source.label}`), h('p', { class: 'muted' }, `Read ${moment(source.checkedAt)}. ${source.ignored} spam or illiquid token${source.ignored === 1 ? '' : 's'} ignored.`)),
           h('button', { type: 'button', class: 'button button-second', onclick: () => remove(source.id) }, 'Remove'),
         ),
-        source.assets.length
-          ? h('div', { class: 'table-wrap' }, h('table', {},
-              h('thead', {}, h('tr', {}, h('th', {}, 'Asset'), h('th', { class: 'num' }, 'Amount'), h('th', { class: 'num' }, 'USD'), currency ? h('th', { class: 'num' }, currency) : null)),
-              h('tbody', {}, source.assets.map((a) =>
-                h('tr', {},
-                  h('td', {}, h('strong', {}, a.symbol), h('span', { class: 'muted block' }, [a.name, a.chain.replace('-wallet', '')].filter(Boolean).join(' · '))),
-                  h('td', { class: 'num' }, a.amount ? a.amount.toLocaleString('en', { maximumFractionDigits: 6 }) : ''),
-                  value(a.usd, rates),
-                ),
-              )),
-              h('tfoot', {}, h('tr', {}, h('th', { colspan: '2' }, 'Total'), value(source.totalUsd, rates))),
-            ))
-          : h('p', {}, 'No countable balances were found here.'),
+        assetsTable(source, rates, currency),
       ),
     ),
   );
@@ -78,37 +82,126 @@ async function run(buttonEl, work) {
   try {
     await work();
   } catch (error) {
-    fail(walletStatus, error?.code === 4001 ? 'You cancelled the request in your wallet.' : error.message || 'The wallet did not respond.');
+    fail(walletStatus, error.message || 'Something went wrong. Please try again.');
   } finally {
     buttonEl.disabled = false;
   }
 }
 
-$('connect-evm').addEventListener('click', (event) =>
-  run(event.currentTarget, async () => {
-    const provider = window.ethereum;
-    if (!provider) return fail(walletStatus, 'No EVM wallet was found in this browser. Open this page in your wallet app’s browser, or use the paste option below.');
-    loading(walletStatus, 'Waiting for your wallet…');
-    const [address] = await provider.request({ method: 'eth_requestAccounts' });
-    const { message, challenge } = await api('challenge', { kind: 'evm', address });
-    const hex = `0x${Array.from(new TextEncoder().encode(message), (b) => b.toString(16).padStart(2, '0')).join('')}`;
-    await finish(challenge, await provider.request({ method: 'personal_sign', params: [hex, address] }));
-  }),
-);
+// Extension wallets
+const wallets = watchWallets();
+const choices = $('wallet-choices');
+let busy = false;
 
-$('connect-solana').addEventListener('click', (event) =>
-  run(event.currentTarget, async () => {
-    const provider = window.phantom?.solana || window.solflare || window.solana;
-    if (!provider) return fail(walletStatus, 'No Solana wallet was found in this browser. Open this page in your wallet app’s browser, or use the paste option below.');
-    loading(walletStatus, 'Waiting for your wallet…');
-    const connected = await provider.connect();
-    const address = String(connected?.publicKey || provider.publicKey);
-    const { message, challenge } = await api('challenge', { kind: 'solana', address });
-    const signed = await provider.signMessage(new TextEncoder().encode(message), 'utf8');
-    const bytes = signed.signature || signed;
-    await finish(challenge, btoa(String.fromCharCode(...bytes)));
-  }),
-);
+/** A message with a button that does the same thing again. */
+function problem(text, again) {
+  walletStatus.replaceChildren(h('p', { class: 'notice notice-error', role: 'alert' }, text), h('button', { type: 'button', class: 'button button-second', onclick: again }, 'Try again'));
+}
+
+/** Connect, sign, then read the balances. `expected` is an address the visitor is verifying. */
+async function use(wallet, expected) {
+  if (busy) return;
+  busy = true;
+  choices.replaceChildren();
+  let step = 'wallet';
+  try {
+    loading(walletStatus, `Open ${wallet.name} and approve the connection. If it is locked, unlock it there.`);
+    const { addresses, sign } = await wallet.connect();
+    const same = (a) => (wallet.kind === 'evm' ? a.toLowerCase() === expected.toLowerCase() : a === expected);
+    const address = expected ? addresses.find(same) : addresses[0];
+    if (!address) return problem(`${wallet.name} is on a different address. Switch to ${expected} in the wallet, then try again.`, () => use(wallet, expected));
+    step = 'server';
+    const { message, challenge } = await api('challenge', { kind: wallet.kind, address });
+    step = 'wallet';
+    loading(walletStatus, `Now sign the message in ${wallet.name}. It is not a transaction.`);
+    const signature = await sign(message, address);
+    step = 'server';
+    await finish(challenge, signature);
+    if (expected) clearPreview();
+  } catch (error) {
+    problem(step === 'wallet' ? walletProblem(error, wallet.name) : error.message, () => use(wallet, expected));
+  } finally {
+    busy = false;
+  }
+}
+
+const walletButton = (wallet, expected) =>
+  h('button', { type: 'button', class: 'button button-second wallet-choice', onclick: () => use(wallet, expected) },
+    wallet.icon ? h('img', { src: wallet.icon, alt: '', width: '24', height: '24' }) : h('span', { class: 'wallet-letter', 'aria-hidden': 'true' }, wallet.name.slice(0, 1)),
+    h('span', {}, wallet.name),
+  );
+
+/** One wallet opens at once. Several are offered by name and icon. */
+function pick(kind, expected) {
+  if (busy) return;
+  choices.replaceChildren();
+  walletStatus.replaceChildren();
+  // Some extensions announce themselves late, so ask again each time.
+  wallets.ask();
+  const found = wallets.list(kind);
+  if (!found.length) {
+    return problem(`No ${kind === 'evm' ? 'EVM' : 'Solana'} wallet was found in this browser. Install or enable one, or open this page in your wallet app's browser. You can also sign somewhere else below.`, () => pick(kind, expected));
+  }
+  if (found.length === 1) return use(found[0], expected);
+  choices.replaceChildren(h('p', {}, 'Choose a wallet:'), h('div', { class: 'actions' }, found.map((w) => walletButton(w, expected))));
+}
+
+$('connect-evm').addEventListener('click', () => pick('evm'));
+$('connect-solana').addEventListener('click', () => pick('solana'));
+
+// View by address: kept in this page only, never saved with the counted balances.
+const viewStatus = $('view-status');
+const previewResult = $('preview-result');
+
+function clearPreview() {
+  previewResult.replaceChildren();
+  viewStatus.replaceChildren();
+}
+
+function signElsewhere(kind, address) {
+  const form = $('manual-form');
+  form.elements.kind.value = kind;
+  form.elements.address.value = address;
+  $('manual').open = true;
+  form.requestSubmit();
+  $('manual').scrollIntoView();
+}
+
+function showPreview({ preview, rates }) {
+  const rule = load().rule;
+  const currency = rule?.found && rule.currency !== 'USD' ? rule.currency : null;
+  previewResult.replaceChildren(
+    h('article', { class: 'card card-preview' },
+      h('p', { class: 'badge badge-warn' }, 'Preview only: ownership not verified'),
+      h('h3', {}, `Address ${preview.label}`),
+      h('p', { class: 'muted' }, `Read ${moment(preview.checkedAt)}. Not counted in your result or report.`),
+      assetsTable(preview, rates, currency),
+      h('p', { class: 'actions' },
+        h('button', { type: 'button', class: 'button', onclick: () => { pick(preview.kind, preview.address); choices.scrollIntoView({ block: 'center' }); } }, 'Verify ownership'),
+        h('button', { type: 'button', class: 'button button-second', onclick: () => signElsewhere(preview.kind, preview.address) }, 'Sign somewhere else'),
+        h('button', { type: 'button', class: 'button button-second', onclick: clearPreview }, 'Remove'),
+      ),
+    ),
+  );
+}
+
+$('view-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const button = form.querySelector('button');
+  button.disabled = true;
+  previewResult.replaceChildren();
+  loading(viewStatus, 'Reading balances…');
+  try {
+    const data = await api('preview', Object.fromEntries(new FormData(form)));
+    viewStatus.replaceChildren();
+    showPreview(data);
+  } catch (error) {
+    fail(viewStatus, error.message);
+  } finally {
+    button.disabled = false;
+  }
+});
 
 $('manual-form').addEventListener('submit', (event) => {
   event.preventDefault();

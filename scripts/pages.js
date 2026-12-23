@@ -99,6 +99,19 @@ ${noscript}
       <button type="button" class="button" id="connect-evm">Connect EVM wallet</button>
       <button type="button" class="button button-second" id="connect-solana">Connect Solana wallet</button>
     </p>
+    <div id="wallet-choices"></div>
+    <div id="wallet-status" aria-live="polite"></div>
+    <details id="view">
+      <summary>View by address</summary>
+      <p class="hint">Look at a public address without signing. It is never counted in your result or report.</p>
+      <form id="view-form" novalidate>
+        <label>Wallet type<select name="kind"><option value="evm">EVM</option><option value="solana">Solana</option></select></label>
+        <label>Public address<input name="address" autocomplete="off" spellcheck="false" required></label>
+        <p class="actions"><button type="submit" class="button button-second">View balances</button></p>
+      </form>
+      <div id="view-status" aria-live="polite"></div>
+      <div id="preview-result"></div>
+    </details>
     <details id="manual">
       <summary>Sign somewhere else and paste the signature</summary>
       <form id="manual-form" novalidate>
@@ -113,11 +126,22 @@ ${noscript}
         <p class="actions"><button type="submit" class="button">Check signature</button></p>
       </form>
     </details>
-    <div id="wallet-status" aria-live="polite"></div>
   </section>
   <section class="card" aria-labelledby="exchange-title">
     <h2 id="exchange-title">Exchange</h2>
     <p>One account per exchange. Use a <strong>read-only</strong> API key. Turn off trading and withdrawals when you create it, and delete it afterwards.</p>
+    <details>
+      <summary>How to make a read-only API key</summary>
+      <ol>
+        <li>Sign in to your exchange on its own website or app.</li>
+        <li>Find <strong>API keys</strong> or <strong>API management</strong>, usually under your account or security settings.</li>
+        <li>Create a new key and give it a name such as HoldProof.</li>
+        <li>Allow <strong>reading only</strong>. Leave trading, withdrawals and transfers off.</li>
+        <li>Copy the key and secret (and passphrase, if the exchange gives one) into the form below.</li>
+        <li>When your balances appear, delete the key at the exchange.</li>
+      </ol>
+      <p class="hint">HoldProof never asks for your exchange password or a wallet recovery phrase. Do not type them anywhere here.</p>
+    </details>
     <form id="exchange-form" autocomplete="off" novalidate>
       <label>Exchange<select name="connectionId" id="exchange-select" disabled><option value="">Loading exchanges…</option></select></label>
       <div id="exchange-fields"></div>
@@ -175,16 +199,19 @@ ${noscript}
     body: `
 ${head('How It Works', 'What happens to your information, and where the limits are.')}
 <div class="prose">
+<h2>Saved rules</h2>
+<p>A few common cases have a rule read by hand from an official page. It is shown as "Verified saved rule" only after the site owner approves it and only while its quote was seen on the page in the last 3 weeks. A weekly job rechecks every quote and flags any that changed. Every other result is searched live and marked "Not yet verified".</p>
 <h2>Finding the money rule</h2>
 <p>Tavily searches the web. Our code then keeps only official government pages for your destination. Google Gemini reads those pages and proposes an amount with a quote. Code checks that each quote appears word for word on the page and contains the amount. Anything that fails is dropped. If nothing passes, we tell you that no official page supported an answer.</p>
 <h2>Reading your balances</h2>
-<p>A wallet signature shows you control the key for an address. It does not show your legal name. For exchanges you give a read-only API key after consenting. It is used once to ask CoinStats for balances and is never stored or logged. Balances come from the CoinStats API.</p>
+<p>A wallet signature shows you control the key for an address. It does not show your legal name. For exchanges you give a read-only API key after consenting. It is used once to ask CoinStats for balances and is never stored or logged. Balances come from the CoinStats API. You can also paste a public address to preview its balances without signing. A preview is never counted, never appears in a report and is limited to a few a day.</p>
 <h2>Daily limit and what we keep</h2>
 <p>Each visitor can run 5 new rule searches a day. People behind one internet address, such as a shared Wi-Fi, hotspot or mobile carrier, can run 10 between them. The whole site also has a daily total, because the free AI allowance is small. A search that fails, or ends with no amount, does not use up one of your checks; one that ends with no amount still counts toward the site total. To count searches we set one cookie and keep a scrambled, one-way code made from your internet address, never the address itself. The counts are deleted after about a day.</p>
 <p>If the reader picks no amount but official pages carry money figures about living costs or required funds, we read those passages once more. If it is still unclear we show up to three of the sentences, give no total and store nothing.</p>
 <p>A researched rule is kept by destination, purpose and application month and given to the next person who needs it, free and at once. If the official pages mention conditions for some nationalities, residents or groups, it is kept for that nationality and residence only. It is kept for at most 24 hours and never past 31 December. After 6 hours we read its official pages again, without AI, and confirm each quote is still there; if one is gone we search again. The copy saved in your tab follows the same rules. You can ask for a new search an hour after the last one.</p>
 <h2>Dates and disagreements</h2>
-<p>Each figure shows the dates written on its official page. "No date on the page" means we found none in the text we read. When official pages give different figures we show them all. We use the highest, unless a lower one has a newer "applies from" date, and we mark older ones as superseded.</p>
+<p>Each figure shows the dates written on its official page. "No date on the page" means we found none in the text we read. When official pages give different figures we show them all. We use the highest, unless a lower one has a newer "applies from" date, and we mark older ones as superseded. Where the amount differs by place, we show each place and never add them together.</p>
+<p>For study we use only figures for an adult student, not for children, dependants, researchers, job seekers or workers.</p>
 <p>Tokens are ignored if they have no market rank, very little daily trading or a value under one US dollar, or if their name looks like an advert. Only ignored tokens priced at one US dollar or more in total are counted as ignored: some scam tokens show a balance for every address, even a brand new one.</p>
 <h2>The calculations</h2>
 <ul>

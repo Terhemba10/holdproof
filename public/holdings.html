@@ -38,6 +38,19 @@
       <button type="button" class="button" id="connect-evm">Connect EVM wallet</button>
       <button type="button" class="button button-second" id="connect-solana">Connect Solana wallet</button>
     </p>
+    <div id="wallet-choices"></div>
+    <div id="wallet-status" aria-live="polite"></div>
+    <details id="view">
+      <summary>View by address</summary>
+      <p class="hint">Look at a public address without signing. It is never counted in your result or report.</p>
+      <form id="view-form" novalidate>
+        <label>Wallet type<select name="kind"><option value="evm">EVM</option><option value="solana">Solana</option></select></label>
+        <label>Public address<input name="address" autocomplete="off" spellcheck="false" required></label>
+        <p class="actions"><button type="submit" class="button button-second">View balances</button></p>
+      </form>
+      <div id="view-status" aria-live="polite"></div>
+      <div id="preview-result"></div>
+    </details>
     <details id="manual">
       <summary>Sign somewhere else and paste the signature</summary>
       <form id="manual-form" novalidate>
@@ -52,11 +65,22 @@
         <p class="actions"><button type="submit" class="button">Check signature</button></p>
       </form>
     </details>
-    <div id="wallet-status" aria-live="polite"></div>
   </section>
   <section class="card" aria-labelledby="exchange-title">
     <h2 id="exchange-title">Exchange</h2>
     <p>One account per exchange. Use a <strong>read-only</strong> API key. Turn off trading and withdrawals when you create it, and delete it afterwards.</p>
+    <details>
+      <summary>How to make a read-only API key</summary>
+      <ol>
+        <li>Sign in to your exchange on its own website or app.</li>
+        <li>Find <strong>API keys</strong> or <strong>API management</strong>, usually under your account or security settings.</li>
+        <li>Create a new key and give it a name such as HoldProof.</li>
+        <li>Allow <strong>reading only</strong>. Leave trading, withdrawals and transfers off.</li>
+        <li>Copy the key and secret (and passphrase, if the exchange gives one) into the form below.</li>
+        <li>When your balances appear, delete the key at the exchange.</li>
+      </ol>
+      <p class="hint">HoldProof never asks for your exchange password or a wallet recovery phrase. Do not type them anywhere here.</p>
+    </details>
     <form id="exchange-form" autocomplete="off" novalidate>
       <label>Exchange<select name="connectionId" id="exchange-select" disabled><option value="">Loading exchanges…</option></select></label>
       <div id="exchange-fields"></div>

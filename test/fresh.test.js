@@ -148,7 +148,7 @@ test('a failed re-check shows the stored answer with a note and its date', async
   const again = await check();
   assert.equal(again.status, 200);
   assert.equal(again.data.rule.amount, stored.amount);
-  assert.match(recheckNote(again.data.rule), /^Could not re-check .* stored on .+UTC\.$/);
+  assert.match(recheckNote(again.data.rule), /^Could not re-check .* stored on .+\d\d:\d\d .+\.$/);
   await check();
   assert.equal(extracts, 1, 'not retried for an hour');
   assert.equal(aiCalls, 0);

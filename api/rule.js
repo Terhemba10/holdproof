@@ -5,6 +5,7 @@ import { generateJson } from '../lib/gemini.js';
 import { visitorKeys, ensureAllowed, reserve, refund, refundVisitor, reserveSite, refundSite } from '../lib/quota.js';
 import { ruleKeys, readRule, writeRule, dropRule, REFRESH_AFTER_MS } from '../lib/cache.js';
 import { recheck } from '../lib/recheck.js';
+import { savedRule } from '../lib/saved.js';
 import { extractMany } from '../lib/tavily.js';
 import { expiryOf, needsRecheck } from '../public/js/expiry.js';
 import { timed } from '../lib/timing.js';
@@ -53,6 +54,10 @@ export default endpoint({
       const left = Math.max(1, Math.floor((expiryOf(found) - Date.now()) / 1000));
       return { case: input, rule, cached, ruleToken: sign('rule', { case: input, rule }, Math.min(TOKEN_SECONDS, left)) };
     };
+
+    // A saved rule that was checked and approved needs no search and uses no allowance.
+    const saved = await savedRule(input);
+    if (saved) return answer(saved, true);
 
     if (hit.rule && !refresh) {
       const rule = hit.rule;

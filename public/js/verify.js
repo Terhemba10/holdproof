@@ -1,8 +1,8 @@
-import { h, link, api, loading, fail, empty, money, day, moment, caseText, facts, supportLine } from './common.js';
+import { h, sourceLink, api, loading, fail, empty, money, day, moment, caseText, facts, supportLine } from './common.js';
 
 const form = document.getElementById('verify-form');
 const output = document.getElementById('verify-result');
-const VERDICTS = { ready: 'Ready', convert: 'Needs to convert crypto to bank money', short: 'Short', too_late: 'Not enough time', no_rule: 'No confirmed total', no_rate: 'No result' };
+const VERDICTS = { ready: 'Ready', convert: 'Needs to convert crypto to bank money', short: 'Short', too_late: 'Not enough time', no_rule: 'No confirmed total', no_rate: 'Currency not available' };
 const CRYPTO = { accepted: 'Official page says crypto counts', not_accepted: 'Official page says crypto does not count', not_stated: 'Official pages do not say crypto counts' };
 
 export function tokenFrom(text) {
@@ -27,9 +27,11 @@ function show({ status, report }) {
         ['Issued', moment(new Date(report.iat * 1000).toISOString())],
         ['Expires', day(new Date(report.exp * 1000).toISOString())],
         ['Case', caseText(report.case)],
+        ['Rule', report.rule.verified ? 'Verified saved rule' : 'Not yet verified'],
+        ...(report.rule.places || []).map(([place, value, unit]) => [place, unit === 'month' ? `${m(value)} a month` : m(value)]),
         ['Required', report.rule.amount ? m(report.rule.amount) : report.rule.perMonth ? `${m(report.rule.perMonth)} a month, number of months not confirmed` : 'No confirmed total'],
         ['Crypto rule', CRYPTO[report.rule.crypto]],
-        ['Result', VERDICTS[r.verdict]],
+        ['Result', r.reason || VERDICTS[r.verdict]],
         r.crypto === null ? null : ['Crypto held', m(r.crypto)],
         r.bank === null || r.bank === undefined ? null : ['Bank money (self-declared, not verified)', r.bankCurrency ? money(r.bank, r.bankCurrency) : m(r.bank)],
         r.gap === null ? null : ['Gap', m(r.gap)],
@@ -37,7 +39,8 @@ function show({ status, report }) {
         r.convertBy ? ['Convert by', day(r.convertBy)] : null,
         ...report.sources.map((s) => [`${s.type === 'wallet' ? 'Wallet' : 'Exchange'} ${s.label}`, `${money(s.usd, 'USD')} read ${moment(s.at)}`]),
       ]),
-      report.rule.urls.length ? [h('h3', {}, 'Official sources'), h('ul', {}, report.rule.urls.map((u) => h('li', {}, link(u))))] : null,
+      report.rule.urls.length ? [h('h3', {}, 'Official sources'), h('div', { class: 'sources' }, report.rule.urls.map(sourceLink))] : null,
+      h('p', { class: 'muted' }, `Rule checked: ${report.rule.checked ? moment(report.rule.checked) : 'not recorded'}.`),
       h('p', { class: 'muted' }, "Not endorsed by any government. A wallet signature shows control of a key, not the owner's legal name."),
       h('p', { class: 'support' }, supportLine(report.rule.checked)),
     ),

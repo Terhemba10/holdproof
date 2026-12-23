@@ -4,7 +4,8 @@
   "outputDirectory": "public",
   "cleanUrls": true,
   "trailingSlash": false,
-  "functions": { "api/warm.js": { "maxDuration": 300 }, "api/*.js": { "maxDuration": 150 } },
+  "functions": { "api/warm.js": { "maxDuration": 300 }, "api/recheck.js": { "maxDuration": 300 }, "api/*.js": { "maxDuration": 150 } },
+  "crons": [{ "path": "/api/recheck", "schedule": "0 3 * * 1" }],
   "headers": [
     {
       "source": "/(.*)",

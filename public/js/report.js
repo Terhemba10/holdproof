@@ -1,4 +1,4 @@
-import { h, load, empty, money, day, moment, caseText, facts, ruleDetails, supportLine } from './common.js';
+import { h, load, empty, money, day, moment, caseText, facts, ruleDetails, supportLine, shortAmount } from './common.js';
 
 const target = document.getElementById('report');
 const { report } = load();
@@ -8,12 +8,14 @@ const HEADLINES = {
   convert: ['warn', 'Not ready yet: convert crypto to bank money', 'Your crypto is enough, but it needs to be in a bank account.'],
   short: ['bad', 'Not ready: you are short', 'What you showed does not cover the requirement.'],
   too_late: ['bad', 'Not enough time for this application date', 'The holding period cannot be met by the date you chose.'],
-  no_rule: ['warn', 'No result: no confirmed total', 'We could not confirm a total from the official pages, so we do not judge your readiness. Your balances are listed below.'],
-  no_rate: ['warn', 'No result: currency not available', 'We could not convert your balances into the currency of the rule.'],
+  no_rule: ['warn', 'No confirmed total', 'So we do not judge your readiness. Your balances are listed below.'],
+  no_rate: ['warn', 'Currency not available', 'So we could not compare your money with the rule.'],
 };
 
-export function resultFacts(r) {
-  const [tone, title, text] = HEADLINES[r.verdict];
+export function resultFacts(r, reason) {
+  const [tone, heading, text] = HEADLINES[r.verdict];
+  // What actually happened, where there is no verdict to give.
+  const title = reason || heading;
   const rows = [];
   if (r.required !== undefined) {
     const m = (n) => money(n, r.currency);
@@ -65,7 +67,7 @@ function render() {
         ),
       ),
       h('ul', { class: 'notice notice-warn' }, report.disclaimers.map((d) => h('li', {}, d))),
-      resultFacts(report.result),
+      resultFacts(report.result, report.reason),
       h('p', { class: 'support' }, supportLine(report.rule.checkedAt)),
       h('section', { class: 'sheet-rule' }, h('h2', {}, 'The money rule'), ...ruleDetails(report.rule)),
       h('section', {}, h('h2', {}, 'Holdings'),
@@ -73,10 +75,10 @@ function render() {
           h('div', {},
             h('h3', {}, `${s.type === 'wallet' ? 'Wallet (signature checked)' : 'Exchange (read-only key)'} ${s.label}`),
             h('p', { class: 'muted' }, `Read ${moment(s.checkedAt)}. ${s.ignored} spam or illiquid token${s.ignored === 1 ? '' : 's'} ignored.`),
-            h('div', { class: 'table-wrap' }, h('table', {},
+            h('div', { class: 'table-wrap' }, h('table', { class: 'stack' },
               h('thead', {}, h('tr', {}, h('th', {}, 'Asset'), h('th', { class: 'num' }, 'Amount'), h('th', { class: 'num' }, 'USD'))),
-              h('tbody', {}, s.assets.map((a) => h('tr', {}, h('td', {}, `${a.symbol} ${a.chain.replace('-wallet', '')}`), h('td', { class: 'num' }, a.amount ? a.amount.toLocaleString('en', { maximumFractionDigits: 6 }) : ''), h('td', { class: 'num' }, money(a.usd, 'USD'))))),
-              h('tfoot', {}, h('tr', {}, h('th', { colspan: '2' }, 'Total'), h('td', { class: 'num' }, money(s.totalUsd, 'USD')))),
+              h('tbody', {}, s.assets.map((a) => h('tr', {}, h('td', {}, `${a.symbol} ${a.chain.replace('-wallet', '')}`), h('td', { class: 'num', 'data-label': 'Amount' }, shortAmount(a.amount)), h('td', { class: 'num', 'data-label': 'USD' }, money(a.usd, 'USD'))))),
+              h('tfoot', {}, h('tr', {}, h('th', { colspan: '2' }, 'Total'), h('td', { class: 'num', 'data-label': 'USD' }, money(s.totalUsd, 'USD')))),
             )),
           ),
         ),
