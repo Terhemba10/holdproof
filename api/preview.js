@@ -1,6 +1,6 @@
 // Balances of a pasted address, for looking only. Nothing here proves who owns it, so the
 // answer carries no signed token: it can never be sent to the readiness result or a report.
-import { endpoint } from '../lib/http.js';
+import { endpoint, UserError } from '../lib/http.js';
 import { normaliseAddress } from '../lib/signatures.js';
 import { walletBalances, currencyRates } from '../lib/coinstats.js';
 import { cleanHoldings } from '../lib/holdings.js';
@@ -12,6 +12,7 @@ export default endpoint({
   limit: { max: 6, windowMs: 600000, globalMax: 30 },
   async handler(body, req, res) {
     const kind = body.kind;
+    if (kind !== 'evm' && kind !== 'solana') throw new UserError('Choose an EVM or Solana wallet.');
     const address = normaliseAddress(kind, body.address);
     // Counted before the balance service is called, which is what costs.
     const keys = await reservePreview(req, res);

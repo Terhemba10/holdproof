@@ -167,7 +167,7 @@ function pick(kind, expected) {
   wallets.ask();
   const found = wallets.list(kind);
   if (!found.length) {
-    return problem(`No ${{ evm: 'EVM', solana: 'Solana', qorechain: 'QoreChain' }[kind]} wallet was found in this browser. Install or enable one, or open this page in your wallet app's browser. You can also sign somewhere else below.`, () => pick(kind, expected));
+    return problem(`No ${{ evm: 'EVM', solana: 'Solana', bitcoin: 'Bitcoin', tron: 'Tron', qorechain: 'QoreChain' }[kind]} wallet was found in this browser. Install or enable one, or open this page in your wallet app's browser. You can also sign somewhere else below.`, () => pick(kind, expected));
   }
   if (found.length === 1) return use(found[0], expected);
   choices.replaceChildren(h('p', {}, 'Choose a wallet:'), h('div', { class: 'actions' }, found.map((w) => walletButton(w, expected))));
@@ -176,6 +176,8 @@ function pick(kind, expected) {
 $('connect-evm').addEventListener('click', () => pick('evm'));
 $('connect-solana').addEventListener('click', () => pick('solana'));
 $('connect-qorechain').addEventListener('click', () => pick('qorechain'));
+$('connect-bitcoin').addEventListener('click', () => pick('bitcoin'));
+$('connect-tron').addEventListener('click', () => pick('tron'));
 
 // View by address: kept in this page only, never saved with the counted balances.
 const viewStatus = $('view-status');

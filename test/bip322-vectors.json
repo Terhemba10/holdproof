@@ -1,0 +1,140 @@
+{
+  "source": "https://github.com/bitcoin/bips/blob/master/bip-0322/basic-test-vectors.json (p2wpkh and p2tr cases)",
+  "simple": [
+    {
+      "message": "",
+      "address": "bc1q9vza2e8x573nczrlzms0wvx3gsqjx7vavgkx0l",
+      "type": "p2wpkh",
+      "signatures": [
+        "smpAkcwRAIgM2gBAQqvZX15ZiysmKmQpDrG83avLIT492QBzLnQIxYCIBaTpOaD20qRlEylyxFSeEA2ba9YOixpX8z46TSDtS40ASECx/EgAxlkQpQ9hYjgGu6EBCPMVPwVIVJqO4XCsMvViHI=",
+        "smpAkgwRQIhAPkJ1Q4oYS0htvyuSFHLxRQpFAY56b70UvE7Dxazen0ZAiAtZfFz1S6T6I23MWI2lK/pcNTWncuyL8UL+oMdydVgzAEhAsfxIAMZZEKUPYWI4BruhAQjzFT8FSFSajuFwrDL1Yhy"
+      ]
+    },
+    {
+      "message": "Hello World",
+      "address": "bc1q9vza2e8x573nczrlzms0wvx3gsqjx7vavgkx0l",
+      "type": "p2wpkh",
+      "signatures": [
+        "smpAkcwRAIgZRfIY3p7/DoVTty6YZbWS71bc5Vct9p9Fia83eRmw2QCICK/ENGfwLtptFluMGs2KsqoNSk89pO7F29zJLUx9a/sASECx/EgAxlkQpQ9hYjgGu6EBCPMVPwVIVJqO4XCsMvViHI=",
+        "smpAkgwRQIhAOzyynlqt93lOKJr+wmmxIens//zPzl9tqIOua93wO6MAiBi5n5EyAcPScOjf1lAqIUIQtr3zKNeavYabHyR8eGhowEhAsfxIAMZZEKUPYWI4BruhAQjzFT8FSFSajuFwrDL1Yhy"
+      ]
+    },
+    {
+      "message": "No prefix fallback",
+      "address": "bc1pss0zhytly75awhm6x2hhvd5lnzv3vssgrf9axfheq8ldyzn88ges79fler",
+      "type": "p2tr",
+      "signatures": [
+        "AUCJYOwOjxYAvatTAGYaVlNXBVyFuc4MwNQkOuK2tl8xhfKDONd0NjfYyNSYcRqeCp8hsAnCEPHAVEkO9h6vbQ/R"
+      ]
+    }
+  ],
+  "error": [
+    {
+      "description": "invalid base64 encoding",
+      "message": "",
+      "address": "bc1q9vza2e8x573nczrlzms0wvx3gsqjx7vavgkx0l",
+      "signature": "not-valid-base64!!!"
+    },
+    {
+      "description": "empty signature",
+      "message": "",
+      "address": "bc1q9vza2e8x573nczrlzms0wvx3gsqjx7vavgkx0l",
+      "signature": ""
+    },
+    {
+      "description": "wrong message for valid simple p2wpkh signature (empty message was signed)",
+      "message": "Wrong message that was not signed",
+      "address": "bc1q9vza2e8x573nczrlzms0wvx3gsqjx7vavgkx0l",
+      "signature": "smpAkcwRAIgM2gBAQqvZX15ZiysmKmQpDrG83avLIT492QBzLnQIxYCIBaTpOaD20qRlEylyxFSeEA2ba9YOixpX8z46TSDtS40ASECx/EgAxlkQpQ9hYjgGu6EBCPMVPwVIVJqO4XCsMvViHI="
+    },
+    {
+      "description": "empty witness stack (single zero byte)",
+      "message": "",
+      "address": "bc1q9vza2e8x573nczrlzms0wvx3gsqjx7vavgkx0l",
+      "signature": "smpAA=="
+    },
+    {
+      "description": "invalid signature prefix",
+      "message": "",
+      "address": "bc1q9vza2e8x573nczrlzms0wvx3gsqjx7vavgkx0l",
+      "signature": "fooAA=="
+    },
+    {
+      "description": "wrong first input prev outpoint (not to_spend.txid)",
+      "message": "Hello World",
+      "address": "bc1q9vza2e8x573nczrlzms0wvx3gsqjx7vavgkx0l",
+      "signature": "fulAAAAAAABAefgOV4T7eH9omMAYEh6usEbN3XsHUAEWZO6hYxpaBffAAAAAAAAAAAAAQAAAAAAAAAAAWoCRzBEAiAgE8y4jECU7FwFLPCvrQoE8TZrrfUt51hP55swxsaCvQIgRNrC4iRRYjw3C7FMt625ui9R8fpmQirSUmhr/uQP57sBIQLH8SADGWRClD2FiOAa7oQEI8xU/BUhUmo7hcKwy9WIcgAAAAA="
+    },
+    {
+      "description": "to_sign has more than one output",
+      "message": "Hello World",
+      "address": "bc1q9vza2e8x573nczrlzms0wvx3gsqjx7vavgkx0l",
+      "signature": "fulAAAAAAABASs1A9aiYU3q8XFsIzJcU+BRS0r8mBAcdxdSrUBnGZ23AAAAAAAAAAAAAgAAAAAAAAAAAWoAAAAAAAAAAAFqAkgwRQIhAJU6h3iXWbvNYmcUkBvuMlNw2QuSElQaXuHoKZDG/01iAiBSvxO21J1OY7+SA0XpepI6wdPyeuWUBj9RQZozDUlc1gEhAsfxIAMZZEKUPYWI4BruhAQjzFT8FSFSajuFwrDL1YhyAAAAAA=="
+    },
+    {
+      "description": "to_sign output scriptPubKey is not OP_RETURN",
+      "message": "Hello World",
+      "address": "bc1q9vza2e8x573nczrlzms0wvx3gsqjx7vavgkx0l",
+      "signature": "fulAAAAAAABASs1A9aiYU3q8XFsIzJcU+BRS0r8mBAcdxdSrUBnGZ23AAAAAAAAAAAAAQAAAAAAAAAAAXYCSDBFAiEA+C6IExKqNl4xTKrT3RE5yoUD8fuCIAh3MmWgp/LphTkCIEopcLx0+uZAzttqhOT/hr+x1oyKlTIybR1qEKabHQ7FASECx/EgAxlkQpQ9hYjgGu6EBCPMVPwVIVJqO4XCsMvViHIAAAAA"
+    },
+    {
+      "description": "to_sign output value is non-zero",
+      "message": "Hello World",
+      "address": "bc1q9vza2e8x573nczrlzms0wvx3gsqjx7vavgkx0l",
+      "signature": "fulAAAAAAABASs1A9aiYU3q8XFsIzJcU+BRS0r8mBAcdxdSrUBnGZ23AAAAAAAAAAAAAQEAAAAAAAAAAWoCSDBFAiEAvB0R/Tuyyn19FfZEhfOqDz7dt39ez130ltFwIoihpMsCIBGGwEct2Di7NKTdkXWtMv8uBKAI7fz4WNTjE8cgsKeVASECx/EgAxlkQpQ9hYjgGu6EBCPMVPwVIVJqO4XCsMvViHIAAAAA"
+    },
+    {
+      "description": "to_sign has tx version 1 (must be 0 or 2)",
+      "message": "Hello World",
+      "address": "bc1q9vza2e8x573nczrlzms0wvx3gsqjx7vavgkx0l",
+      "signature": "fulAQAAAAABASs1A9aiYU3q8XFsIzJcU+BRS0r8mBAcdxdSrUBnGZ23AAAAAAAAAAAAAQAAAAAAAAAAAWoCSDBFAiEAt3+tQT2ohV4qdGYyYUtvjb0huVHDYYapZMtBLvMtPQMCIFPE0tz79jasG9W0ptM0V5uLaI85jhNyU0UD3xE8fGjaASECx/EgAxlkQpQ9hYjgGu6EBCPMVPwVIVJqO4XCsMvViHIAAAAA"
+    },
+    {
+      "description": "to_sign has tx version 3 (must be 0 or 2)",
+      "message": "Hello World",
+      "address": "bc1q9vza2e8x573nczrlzms0wvx3gsqjx7vavgkx0l",
+      "signature": "fulAwAAAAABASs1A9aiYU3q8XFsIzJcU+BRS0r8mBAcdxdSrUBnGZ23AAAAAAAAAAAAAQAAAAAAAAAAAWoCSDBFAiEA1+uw/ICOtLbY+d3UDnoFpbCUW+B2W7ZbzXYG20PAsoACIEDVw194aGEZum0DtWw0FzCy2IGFFkxRRrn0cI9EyaynASECx/EgAxlkQpQ9hYjgGu6EBCPMVPwVIVJqO4XCsMvViHIAAAAA"
+    },
+    {
+      "description": "ECDSA signature with sighash flag SIGHASH_NONE (must be SIGHASH_ALL)",
+      "message": "Hello World",
+      "address": "bc1q9vza2e8x573nczrlzms0wvx3gsqjx7vavgkx0l",
+      "signature": "fulAAAAAAABASs1A9aiYU3q8XFsIzJcU+BRS0r8mBAcdxdSrUBnGZ23AAAAAAAAAAAAAQAAAAAAAAAAAWoCRzBEAiAO6q+NrtgkK9FKOwkfNd7BLr4QVqqc9wtPhTIl5P/H3gIgbieR7UiA+SuQM6bdn4dF9J+AAr0shhlcanEiJkF495YCIQLH8SADGWRClD2FiOAa7oQEI8xU/BUhUmo7hcKwy9WIcgAAAAA="
+    },
+    {
+      "description": "ECDSA signature with sighash flag SIGHASH_SINGLE (must be SIGHASH_ALL)",
+      "message": "Hello World",
+      "address": "bc1q9vza2e8x573nczrlzms0wvx3gsqjx7vavgkx0l",
+      "signature": "fulAAAAAAABASs1A9aiYU3q8XFsIzJcU+BRS0r8mBAcdxdSrUBnGZ23AAAAAAAAAAAAAQAAAAAAAAAAAWoCSDBFAiEApP1p14ZOAWklkPF1atoOCCFmBp/dtjhMQU4P43VZGEICIEMG4eprl9nS9AXVT/P/O9fGVU8DJys0juITXvMb6DKhAyECx/EgAxlkQpQ9hYjgGu6EBCPMVPwVIVJqO4XCsMvViHIAAAAA"
+    },
+    {
+      "description": "ECDSA signature with sighash flag SIGHASH_ALL|ANYONECANPAY (must be SIGHASH_ALL)",
+      "message": "Hello World",
+      "address": "bc1q9vza2e8x573nczrlzms0wvx3gsqjx7vavgkx0l",
+      "signature": "fulAAAAAAABASs1A9aiYU3q8XFsIzJcU+BRS0r8mBAcdxdSrUBnGZ23AAAAAAAAAAAAAQAAAAAAAAAAAWoCRzBEAiAinWb6HWWl1jBphd4FBc1Bisy2azxbhdN0/r8yt1M7uwIgRePkKdg+kAlUmOVSq+CkT22B1FoFzw1bkYG7kzlRWxGBIQLH8SADGWRClD2FiOAa7oQEI8xU/BUhUmo7hcKwy9WIcgAAAAA="
+    }
+  ],
+  "hashes": [
+    {
+      "message": "",
+      "address": "bc1q9vza2e8x573nczrlzms0wvx3gsqjx7vavgkx0l",
+      "message_hash": "c90c269c4f8fcbe6880f72a721ddfbf1914268a794cbb21cfafee13770ae19f1",
+      "to_spend_tx_hash": "c5680aa69bb8d860bf82d4e9cd3504b55dde018de765a91bb566283c545a99a7",
+      "to_sign_tx_hash": "1e9654e951a5ba44c8604c4de6c67fd78a27e81dcadcfe1edf638ba3aaebaed6"
+    },
+    {
+      "message": "Hello World",
+      "address": "bc1q9vza2e8x573nczrlzms0wvx3gsqjx7vavgkx0l",
+      "message_hash": "f0eb03b1a75ac6d9847f55c624a99169b5dccba2a31f5b23bea77ba270de0a7a",
+      "to_spend_tx_hash": "b79d196740ad5217771c1098fc4a4b51e0535c32236c71f1ea4d61a2d603352b",
+      "to_sign_tx_hash": "88737ae86f2077145f93cc4b153ae9a1cb8d56afa511988c149c5c8c9d93bddf"
+    },
+    {
+      "message": "UTF-8 support: öäüéàè 测试文本 😄",
+      "address": "bc1q9vza2e8x573nczrlzms0wvx3gsqjx7vavgkx0l",
+      "message_hash": "43936b237ea38c7794eb5d755e0d220b6db92ebfc5c8f482759d22b1286376d7",
+      "to_spend_tx_hash": "c8f4f525fe8afb1bc09b44175bd2096f079c98425e8a1be676b712add1fb62f0",
+      "to_sign_tx_hash": "8f488e06b89eafd019ec528109eafaf7f1d1811fd617aa1eeb9658f1c1be6586"
+    }
+  ]
+}

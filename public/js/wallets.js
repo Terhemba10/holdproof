@@ -52,7 +52,7 @@ export function watchWallets(win = window) {
   }
 
   const qorechain = () => (win.qorex?.native?.signArbitrary ? [qoreWallet(win.qorex.native)] : []);
-  const kinds = { evm, solana, qorechain };
+  const kinds = { evm, solana, qorechain, bitcoin: () => bitcoinWallets(win), tron: () => tronWallets(win) };
 
   return { list: (kind) => kinds[kind](), ask };
 }
@@ -140,6 +140,87 @@ function qoreWallet(native) {
       };
     },
   };
+}
+
+// Bitcoin wallets each have their own provider.
+const refused = (answer) => {
+  const error = answer?.error || answer;
+  return Object.assign(new Error(String(error?.message || 'The wallet did not respond.')), { code: error?.code === -32000 ? 4001 : error?.code });
+};
+
+/** Xverse and Leather answer { result } or { error }, or throw the same shape. */
+async function ask(provider, method, params) {
+  let answer;
+  try {
+    answer = await provider.request(method, params);
+  } catch (error) {
+    throw refused(error);
+  }
+  if (answer?.error) throw refused(answer);
+  return answer?.result ?? answer;
+}
+
+function bitcoinWallet(name, connect) {
+  return { kind: 'bitcoin', name, icon: null, connect };
+}
+
+/** Unisat and OKX share one shape. */
+const simpleBitcoin = (name, provider) =>
+  bitcoinWallet(name, async () => {
+    const answer = await (provider.requestAccounts ? provider.requestAccounts() : provider.connect());
+    const addresses = Array.isArray(answer) ? answer : [answer?.address].filter(Boolean);
+    if (!addresses.length) throw locked();
+    return { addresses, sign: (message) => provider.signMessage(message, 'ecdsa') };
+  });
+
+function bitcoinWallets(win) {
+  const found = [];
+  if (win.unisat?.signMessage) found.push(simpleBitcoin('Unisat', win.unisat));
+  if (win.okxwallet?.bitcoin?.signMessage) found.push(simpleBitcoin('OKX Wallet', win.okxwallet.bitcoin));
+  const xverse = win.XverseProviders?.BitcoinProvider;
+  if (xverse?.request) {
+    found.push(bitcoinWallet('Xverse', async () => {
+      const result = await ask(xverse, 'getAccounts', { purposes: ['payment'], message: 'HoldProof wants to see your Bitcoin payment address.' });
+      const list = Array.isArray(result) ? result : result?.addresses || [];
+      const addresses = list.filter((a) => !a.purpose || a.purpose === 'payment').map((a) => a.address);
+      if (!addresses.length) throw locked();
+      return { addresses, sign: async (message, address) => (await ask(xverse, 'signMessage', { address, message })).signature };
+    }));
+  }
+  if (win.LeatherProvider?.request) {
+    found.push(bitcoinWallet('Leather', async () => {
+      const result = await ask(win.LeatherProvider, 'getAddresses');
+      const list = (result?.addresses || []).filter((a) => a.type === 'p2wpkh' || a.type === 'p2tr');
+      if (!list.length) throw locked();
+      return {
+        addresses: list.map((a) => a.address),
+        async sign(message, address) {
+          const paymentType = list.find((a) => a.address === address).type;
+          return (await ask(win.LeatherProvider, 'signMessage', { message, paymentType })).signature;
+        },
+      };
+    }));
+  }
+  return found;
+}
+
+function tronWallets(win) {
+  const link = win.tronLink;
+  if (!link?.request) return [];
+  return [{
+    kind: 'tron',
+    name: 'TronLink',
+    icon: null,
+    async connect() {
+      const answer = await link.request({ method: 'tron_requestAccounts' });
+      if (answer?.code === 4000) throw Object.assign(new Error('request pending'), { code: -32002 });
+      if (answer?.code === 4001) throw Object.assign(new Error('rejected'), { code: 4001 });
+      const web = link.tronWeb || win.tronWeb;
+      const address = web?.defaultAddress?.base58;
+      if (!address) throw locked();
+      return { addresses: [address], sign: (message) => web.trx.signMessageV2(message) };
+    },
+  }];
 }
 
 /** A plain message for what went wrong in the wallet. */

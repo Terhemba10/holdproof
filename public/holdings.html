@@ -37,6 +37,8 @@
     <p class="actions">
       <button type="button" class="button" id="connect-evm">Connect EVM wallet</button>
       <button type="button" class="button button-second" id="connect-solana">Connect Solana wallet</button>
+      <button type="button" class="button button-second" id="connect-bitcoin">Connect Bitcoin wallet</button>
+      <button type="button" class="button button-second" id="connect-tron">Connect Tron wallet</button>
       <button type="button" class="button button-second" id="connect-qorechain">Connect QoreChain wallet (QoreX)</button>
     </p>
     <div id="wallet-choices"></div>
@@ -55,7 +57,7 @@
     <details id="manual">
       <summary>Sign somewhere else and paste the signature</summary>
       <form id="manual-form" novalidate>
-        <label>Wallet type<select name="kind"><option value="evm">EVM</option><option value="solana">Solana</option></select></label>
+        <label>Wallet type<select name="kind"><option value="evm">EVM</option><option value="solana">Solana</option><option value="bitcoin">Bitcoin</option><option value="tron">Tron</option></select></label>
         <label>Wallet address<input name="address" autocomplete="off" spellcheck="false" required></label>
         <p class="actions"><button type="submit" class="button button-second">Create message</button></p>
       </form>
