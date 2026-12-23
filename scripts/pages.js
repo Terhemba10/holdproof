@@ -21,7 +21,7 @@ export const pages = [
   <p>For people moving to study, work or rent who have to show money.</p>
   <ul class="features">
       <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h5"/></svg><div><h3>Official money rules</h3><p>Searched live on government pages of your destination, with links and exact quotes.</p></div></li>
-      <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M16 12.5h2M6 6l9-3 1 3"/></svg><div><h3>Your wallet, proven</h3><p>Sign a free message on EVM or Solana, or connect an exchange with a read-only key.</p></div></li>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M16 12.5h2M6 6l9-3 1 3"/></svg><div><h3>Your wallet, proven</h3><p>Sign a free message with your wallet, or connect an exchange with a read-only key.</p></div></li>
       <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16M9 15l2 2 4-4"/></svg><div><h3>The gap and the date</h3><p>See what must be in a bank, what is missing and when to convert by.</p></div></li>
       <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h3v3h-3zM20 17v3h-3"/></svg><div><h3>A report anyone can check</h3><p>A QR code carries the signed figures and works for 7 days.</p></div></li>
   </ul>
@@ -215,6 +215,7 @@ ${head('How It Works', 'What happens to your information, and where the limits a
 <h2>Dates and disagreements</h2>
 <p>Each figure shows the dates written on its official page. "No date on the page" means we found none in the text we read. When official pages give different figures we show them all. We use the highest, unless a lower one has a newer "applies from" date, and we mark older ones as superseded. Where the amount differs by place, we show each place and never add them together.</p>
 <p>For study we use only figures for an adult student, not for children, dependants, researchers, job seekers or workers.</p>
+<p>A balance is counted only after a signature proves you control the address. Balances come from CoinStats, and QOR from QoreChain's own public service, never from an address your wallet or you supply. A network that could not be read is named as failed, not shown as zero. Tokens that also appear on an empty address are removed.</p>
 <p>Every token with a balance is listed. It is counted if it has a market price and what you hold is worth no more than 10% of its trading over 24 hours. Large well-known coins and stablecoins are always counted when priced. A counted token with under USD 100,000 of daily trading is labelled "Thinly traded". The rest are listed under "Not counted" with the reason: no market price, too little trading, or a name containing a link or "claim". They are never added to the total.</p>
 <h2>The calculations</h2>
 <ul>
@@ -234,7 +235,10 @@ ${head('How It Works', 'What happens to your information, and where the limits a
 <li>Balances are read one at a time, so money moved between your own wallets within the hour could be counted twice.</li>
 <li>A quote proves the page says it, not that the AI picked the right visa category. Read the linked page.</li>
 <li>Exchange rates come from CoinStats. The Qatari riyal, Omani rial and Jordanian dinar are not listed there, so their official US dollar pegs are used.</li>
-<li>Wallets are read on Ethereum, BNB Smart Chain, Base, Polygon, Arbitrum and Solana only.</li>
+<li>An EVM wallet is read on Ethereum, BNB Smart Chain, Base, Polygon, Arbitrum, Avalanche, Optimism and the network it is on. You can ask for other networks. Solana, Bitcoin, Tron and QoreChain are read for their own wallets.</li>
+<li>A Bitcoin wallet often uses several addresses. Only the address you sign with is read, so sign each one that holds money.</li>
+<li>Only spendable QOR is counted. Staked or locked QOR is left out.</li>
+<li>Each day the whole site can read a limited number of balances.</li>
 </ul>
 <p class="actions"><a class="button" href="/check">Check my readiness</a></p>
 </div>`,

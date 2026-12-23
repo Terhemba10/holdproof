@@ -34,7 +34,8 @@ If it cannot prove a figure from an official page, it does not give one.
 - A failed or refused search keeps your previous result and says which case it belongs to.
 
 **My Holdings** (`/holdings`)
-- EVM wallets (Ethereum, BNB Smart Chain, Base, Polygon, Arbitrum) and Solana, proven by a free signed message. You can also sign elsewhere and paste the signature.
+- EVM wallets, Solana, Bitcoin, Tron and QoreChain (QoreX), proven by a free signed message. You can also sign elsewhere and paste the signature (not for QoreChain).
+- EVM wallets are read on Ethereum, BNB Smart Chain, Base, Polygon, Arbitrum, Avalanche, Optimism and the wallet's own network, with more on request. Each network read or failed is listed.
 - Exchanges with a read-only API key, from the list CoinStats supports.
 - Balances in US dollars, and in the rule's currency when the rule has a confirmed total.
 - Money already in your bank, typed by you and marked as not verified. If the rule has no currency, you choose it.
@@ -105,7 +106,7 @@ flowchart TD
 
 ### How balances are read
 
-For wallets, the server issues a message that expires in 10 minutes. You sign it, and the server checks the signature (`lib/signatures.js`) before asking CoinStats for balances. For exchanges, your key is passed to CoinStats. `lib/holdings.js` leaves out tokens with no market rank, little daily trading, a value under one US dollar or an advert-like name. The result is returned with a signed token, valid for one hour, so the browser cannot edit the figures that go into a report.
+For wallets, the server issues a message that expires in 10 minutes. You sign it, and the server checks the signature (`lib/signatures.js`) before reading balances from CoinStats, or from `api.qore.host` for QOR. For exchanges, your key is passed to CoinStats. `lib/holdings.js` counts a token if it has a price and what you hold is at most 10% of its 24-hour trading (large well-known coins always), and lists the rest as not counted. The result is returned with a signed token, valid for one hour, so the browser cannot edit the figures that go into a report.
 
 ### How a report is signed and verified
 
@@ -301,6 +302,7 @@ Copy `.env.example` to `.env` and fill it in yourself. Never commit `.env`.
 | `IP_SALT` | Scrambles addresses for the daily limit (needed on Vercel) |
 | `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Redis (needed on Vercel; `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` also work) |
 | `DAILY_AI_CAP`, `VISITOR_DAILY_LIMIT`, `NETWORK_DAILY_LIMIT` | Optional limits, defaults 12, 5, 10 |
+| `WALLET_DAILY_CREDITS`, `WALLET_MONTHLY_CREDITS` | Optional CoinStats credit limits for the whole site, defaults 2000 and 18000. One network costs 40 |
 | `CRON_SECRET` | Optional, for the warm-up |
 | `GEMINI_MODEL`, `COINSTATS_BASE_URL`, `PORT` | Optional |
 
@@ -385,4 +387,4 @@ Inter font (SIL Open Font License). Balances and rates by the CoinStats API.
 - Every other result is searched live and marked "Not yet verified".
 - Sources show the site's own icon, fetched by `api/logo.js` from official sites only, or a building icon with the site name.
 - The AI reader tries the main model, two others, then the main one again, within 85 seconds.
-- My Holdings finds installed wallets (EIP-6963, Solana Wallet Standard). "View by address" is a preview only: it returns no signed token, so it cannot reach a total or a report. Limits: 5 a day per visitor, 10 per network, 30 for the site (`PREVIEW_DAILY_CAP`).
+- My Holdings finds installed wallets (EIP-6963, Solana Wallet Standard, TronLink, Unisat, Xverse, Leather, OKX, QoreX). "View by address" is a preview only: it returns no signed token, so it cannot reach a total or a report. Limits: 5 a day per visitor, 10 per network, 30 for the site (`PREVIEW_DAILY_CAP`).
