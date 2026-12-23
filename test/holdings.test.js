@@ -68,7 +68,7 @@ test('rows reported for another address are dropped', async () => {
     { blockchain: 'base', connectionId: 'base-wallet', address: `0x${'b'.repeat(40)}`, balances: [row] },
   ]));
   try {
-    assert.deepEqual((await walletBalances(mine, 'evm')).rows.map((r) => r.chain), ['ethereum']);
+    assert.deepEqual((await walletBalances(mine, 'evm', ['ethereum', 'base-wallet'])).rows.map((r) => r.chain), ['Ethereum']);
   } finally {
     globalThis.fetch = real;
   }

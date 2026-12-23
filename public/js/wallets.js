@@ -70,7 +70,9 @@ function evmWallet(name, icon, provider) {
     async connect() {
       const addresses = await provider.request({ method: 'eth_requestAccounts' });
       if (!addresses?.length) throw locked();
-      return { addresses, sign: (message, address) => provider.request({ method: 'personal_sign', params: [hex(message), address] }) };
+      // Only a number, used to choose which of our own networks to read.
+      const chainId = await provider.request({ method: 'eth_chainId' }).then((v) => (Number.isSafeInteger(Number(v)) ? Number(v) : undefined), () => undefined);
+      return { addresses, chainId, sign: (message, address) => provider.request({ method: 'personal_sign', params: [hex(message), address] }) };
     },
   };
 }

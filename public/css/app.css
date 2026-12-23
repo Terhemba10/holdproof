@@ -235,3 +235,4 @@ tfoot th, tfoot td { font-weight: 700; color: var(--ink); border-bottom: 0; }
 .not-counted ul { list-style: none; padding: 0; margin: 0 0 1rem; }
 .not-counted li { padding: .4rem 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; font-size: .9rem; }
 td .badge { display: inline-block; margin: .2rem 0 0 .25rem; font-size: .7rem; }
+.other-network select { width: 100%; max-width: 20rem; }

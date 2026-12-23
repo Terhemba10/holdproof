@@ -1,5 +1,6 @@
 import { h, api, load, save, loading, fail, empty, money, inCurrency, moment, caseText, refreshSaved, shortAmount, usdValue, notCountedList, networkNotes } from './common.js';
 import { watchWallets, walletProblem } from './wallets.js';
+import { EVM } from './chains.js';
 
 const $ = (id) => document.getElementById(id);
 const walletStatus = $('wallet-status');
@@ -33,6 +34,28 @@ function assetsTable(source, rates, currency) {
   )), notCountedList(source));
 }
 
+/** A picker for the networks not read yet. A failed one can be picked to try again. */
+function otherNetworks(id) {
+  const stored = () => (load().sources || []).find((s) => s.source.id === id);
+  const done = stored().source.checked || [];
+  const select = h('select', { 'aria-label': 'Check another network' }, h('option', { value: '' }, 'Check another network…'), EVM.filter((n) => !done.includes(n.name)).map((n) => h('option', { value: n.id }, n.name)));
+  const status = h('div', { 'aria-live': 'polite' });
+  select.addEventListener('change', async () => {
+    if (!select.value) return;
+    select.disabled = true;
+    loading(status, 'Reading that network…');
+    try {
+      const { readings, rates } = await api('wallet', { token: stored().token, network: select.value });
+      add(...readings.map((r) => ({ ...r, rates })));
+    } catch (error) {
+      fail(status, error.message);
+      select.disabled = false;
+      select.value = '';
+    }
+  });
+  return h('div', { class: 'other-network' }, select, status);
+}
+
 function renderBalances() {
   const { sources = [], rule } = load();
   const target = $('balances');
@@ -47,6 +70,7 @@ function renderBalances() {
         ),
         assetsTable(source, rates, currency),
         networkNotes(source),
+        source.kind === 'evm' ? otherNetworks(source.id) : null,
       ),
     ),
   );
@@ -73,9 +97,9 @@ $('result-form').elements.bankCurrency.append(
 // Wallets
 let pending = null;
 
-async function finish(challenge, signature) {
+async function finish(challenge, signature, chainId) {
   loading(walletStatus, 'Signature received. Reading balances…');
-  const { readings, rates } = await api('wallet', { challenge, signature });
+  const { readings, rates } = await api('wallet', { challenge, signature, chainId });
   add(...readings.map((r) => ({ ...r, rates })));
   walletStatus.replaceChildren(h('p', { class: 'notice notice-ok' }, 'Wallet added. See your balances below.'));
 }
@@ -109,7 +133,7 @@ async function use(wallet, expected) {
   let step = 'wallet';
   try {
     loading(walletStatus, `Open ${wallet.name} and approve the connection. If it is locked, unlock it there.`);
-    const { addresses, sign } = await wallet.connect();
+    const { addresses, sign, chainId } = await wallet.connect();
     const same = (a) => (wallet.kind === 'evm' ? a.toLowerCase() === expected.toLowerCase() : a === expected);
     const address = expected ? addresses.find(same) : addresses[0];
     if (!address) return problem(`${wallet.name} is on a different address. Switch to ${expected} in the wallet, then try again.`, () => use(wallet, expected));
@@ -119,7 +143,7 @@ async function use(wallet, expected) {
     loading(walletStatus, `Now sign the message in ${wallet.name}. It is not a transaction.`);
     const signature = await sign(message, address);
     step = 'server';
-    await finish(challenge, signature);
+    await finish(challenge, signature, chainId);
     if (expected) clearPreview();
   } catch (error) {
     problem(step === 'wallet' ? walletProblem(error, wallet.name) : error.message, () => use(wallet, expected));
@@ -180,6 +204,7 @@ function showPreview({ preview, rates }) {
       h('h3', {}, `Address ${preview.label}`),
       h('p', { class: 'muted' }, `Read ${moment(preview.checkedAt)}. Not counted in your result or report.`),
       assetsTable(preview, rates, currency),
+      networkNotes(preview),
       h('p', { class: 'actions' },
         h('button', { type: 'button', class: 'button', onclick: () => { pick(preview.kind, preview.address); choices.scrollIntoView({ block: 'center' }); } }, 'Verify ownership'),
         h('button', { type: 'button', class: 'button button-second', onclick: () => signElsewhere(preview.kind, preview.address) }, 'Sign somewhere else'),

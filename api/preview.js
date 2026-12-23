@@ -16,8 +16,8 @@ export default endpoint({
     // Counted before the balance service is called, which is what costs.
     const keys = await reservePreview(req, res);
     try {
-      const [{ rows, at }, rates] = await Promise.all([walletBalances(address, kind), currencyRates()]);
-      const preview = { kind, address, label: shortAddress(address), checkedAt: new Date(at).toISOString(), ...cleanHoldings(rows) };
+      const [{ rows, at, checked, failed, removed }, rates] = await Promise.all([walletBalances(address, kind), currencyRates()]);
+      const preview = { kind, address, label: shortAddress(address), checkedAt: new Date(at).toISOString(), checked, failed, removed, ...cleanHoldings(rows) };
       return { preview, rates };
     } catch (error) {
       await refundPreview(keys);

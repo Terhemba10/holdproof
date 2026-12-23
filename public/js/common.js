@@ -45,8 +45,10 @@ export function notCountedList({ notCounted = [], unlisted = 0 }) {
 }
 
 /** Which networks were read. A failure is said, never shown as an empty balance. */
-export function networkNotes({ checked = [], failed = [] }) {
+export function networkNotes({ checked = [], failed = [], removed = 0, unsupported }) {
   return [
+    unsupported ? h('p', { class: 'muted' }, `Your wallet's network (chain ${unsupported}) is not one we can read.`) : null,
+    removed ? h('p', { class: 'muted' }, `False entries removed: ${removed}. These tokens also show on an empty address.`) : null,
     checked.length ? h('p', { class: 'muted' }, `Networks checked: ${checked.join(', ')}.`) : null,
     failed.length ? h('p', { class: 'notice notice-error', role: 'status' }, `Could not be read: ${failed.join(', ')}. Anything held there is not in the total.`) : null,
   ];

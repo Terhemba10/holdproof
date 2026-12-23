@@ -1,5 +1,6 @@
 import { endpoint, UserError } from '../lib/http.js';
 import { sign } from '../lib/tokens.js';
+import { spendCredits, CREDITS_PER_NETWORK } from '../lib/credits.js';
 import { requireString } from '../lib/validate.js';
 import { supportedExchanges, exchangeBalances, coinsByIds, currencyRates } from '../lib/coinstats.js';
 import { cleanHoldings, joinCoinData } from '../lib/holdings.js';
@@ -26,6 +27,8 @@ export default endpoint({
     for (const { key, name } of exchange.connectionFields || []) {
       fields[key] = requireString(body.fields?.[key], name, 2000);
     }
+    // Counted against the same daily allowance as a wallet network.
+    await spendCredits(CREDITS_PER_NETWORK);
     const balances = await exchangeBalances(connectionId, fields);
     const ids = [...new Set(balances.map((b) => b.coinId))];
     const [coins, rates] = await Promise.all([ids.length ? coinsByIds(ids) : [], currencyRates()]);
