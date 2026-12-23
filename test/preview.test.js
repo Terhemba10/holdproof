@@ -55,7 +55,7 @@ async function call(handler, body, { ip = '203.0.113.30', cookie } = {}) {
 
 const CASE = { nationality: 'NG', residence: 'QA', destination: 'GB', purpose: 'study', applicationDate: '2027-09-01' };
 const RULE = { found: true, amount: 14130, currency: 'GBP', components: [], crypto: { stance: 'accepted' }, holding: { days: 0 }, checkedAt: new Date().toISOString() };
-const ruleToken = () => sign('rule', { case: CASE, rule: RULE }, 3600);
+const ruleToken = () => sign('rule', { case: CASE, rule: { purpose: CASE.purpose, ...RULE } }, 3600);
 
 test('a preview carries no token, so it cannot be counted', async () => {
   const seen = await call(previewApi, { kind: 'evm', address: UNVERIFIED });

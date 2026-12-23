@@ -1,3 +1,4 @@
+import { noRuleText, forText } from './purposes.js';
 import { isExpired, needsRecheck } from './expiry.js';
 import { countryName, PURPOSES } from './countries.js';
 
@@ -134,7 +135,8 @@ export function load() {
   try {
     const state = JSON.parse(sessionStorage.getItem(KEY)) || {};
     // The saved copy lives no longer than the server's stored answer.
-    if (state.rule && isExpired(state.rule)) Object.assign(state, { rule: null, ruleToken: null, expired: true });
+    // Also dropped: a copy from before rules were kept to their own purpose.
+    if (state.rule && (isExpired(state.rule) || state.rule.purpose !== state.case?.purpose)) Object.assign(state, { rule: null, ruleToken: null, expired: true });
     return state;
   } catch {
     return {};
@@ -255,6 +257,7 @@ function ruleSummary(rule) {
 export function ruleDetails(rule) {
   const parts = [h('p', { class: `badge ${rule.saved ? 'badge-ok' : 'badge-warn'}` }, rule.saved ? 'Verified saved rule' : 'Not yet verified')];
   const summary = ruleSummary(rule);
+  if (rule.purpose) parts.splice(1, 0, h('p', { class: 'route' }, forText(rule)));
   if (summary) parts.push(summary);
   if (recheckNote(rule)) parts.push(h('p', { class: 'notice notice-warn', role: 'status' }, recheckNote(rule)));
   if (rule.saved?.income) {
@@ -275,7 +278,7 @@ export function ruleDetails(rule) {
   } else if (rule.candidates?.length) {
     parts.push(h('p', { class: 'notice notice-warn' }, 'We could not confirm which figure applies to your case, so we give no total. These sentences are on official pages, word for word:'), ...rule.candidates.map((c) => quoteBlock(c)));
   } else {
-    parts.push(h('p', { class: 'notice notice-warn' }, 'No official page we checked supports an amount for this case, so we are not giving one. Check the government website of your destination.'));
+    parts.push(h('p', { class: 'notice notice-warn' }, noRuleText(rule.purpose, rule.destination)));
   }
   for (const c of rule.components || []) {
     const per = c.period === 'total' ? '' : ` per ${c.period}${c.months ? `, for ${c.months} months` : ''}`;
@@ -305,7 +308,7 @@ export function ruleDetails(rule) {
   else if (rule.crypto.stance === 'not_accepted') parts.push(h('p', {}, 'An official page says crypto does not count.'), quoteBlock(rule.crypto));
   else parts.push(h('p', {}, 'The official pages we checked do not say crypto counts, so plan on having the money in a bank account.'));
   // The months caveat is already shown above a monthly figure.
-  if (rule.problems?.length && !rule.partial) parts.push(h('ul', { class: 'notice notice-warn' }, rule.problems.map((p) => h('li', {}, p))));
+  if (rule.problems?.length && !rule.partial && (rule.found || rule.noFixedAmount || rule.candidates?.length)) parts.push(h('ul', { class: 'notice notice-warn' }, rule.problems.map((p) => h('li', {}, p))));
   if (!rule.saved && rule.scope && (rule.found || rule.partial)) parts.push(h('p', { class: 'muted' }, scopeText(rule.scope, rule.scopeReason)));
   parts.push(h('p', { class: 'support' }, supportLine(rule.verifiedAt || rule.checkedAt)));
   return parts;

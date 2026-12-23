@@ -52,7 +52,7 @@ test('a very long reading survives signing, the readiness result and the report'
   assert.equal(cleaned.notCounted.length, 750);
   const token = sign('balance', { type: 'wallet', kind: 'evm', label: '0x1234…abcd', id: 'long', checkedAt: new Date().toISOString(), ...cleaned }, 3600);
   assert.ok(token.length > 24000);
-  const made = await call(readinessApi, { ruleToken: sign('rule', { case: CASE, rule: NO_AMOUNT }, 3600), balanceTokens: [token] });
+  const made = await call(readinessApi, { ruleToken: sign('rule', { case: CASE, rule: { purpose: CASE.purpose, ...NO_AMOUNT } }, 3600), balanceTokens: [token] });
   assert.equal(made.status, 200);
   assert.equal(made.data.report.holdings[0].assets.length, 750);
   const seen = await call(verifyApi, { token: made.data.report.token });
@@ -91,7 +91,7 @@ async function call(handler, body) {
 const CASE = { nationality: 'NG', residence: 'QA', destination: 'NL', purpose: 'study', applicationDate: '2027-09-01' };
 const NO_AMOUNT = { found: false, currency: null, amount: null, components: [], crypto: { stance: 'not_stated' }, holding: { days: 0 }, checkedAt: new Date().toISOString() };
 const balance = () => sign('balance', { type: 'wallet', kind: 'evm', label: '0x1234…abcd', id: 'w1', checkedAt: new Date().toISOString(), totalUsd: 0, ignored: 0, assets: [] }, 3600);
-const ask = (rule, extra) => call(readinessApi, { ruleToken: sign('rule', { case: CASE, rule }, 3600), balanceTokens: [balance()], ...extra });
+const ask = (rule, extra) => call(readinessApi, { ruleToken: sign('rule', { case: CASE, rule: { purpose: CASE.purpose, ...rule } }, 3600), balanceTokens: [balance()], ...extra });
 
 test('a declared balance reaches the report and the verify page without a confirmed total', async () => {
   const made = await ask(NO_AMOUNT, { bank: '500', bankCurrency: 'NGN' });
@@ -133,7 +133,7 @@ test('the report shows the declared balance beside "no confirmed total"', async 
 });
 
 test('a failed or refused search, or a changed form, keeps the previous result and names its case', async () => {
-  const saved = { case: CASE, rule: { ...NO_AMOUNT }, ruleToken: 'token', report: { id: 'R1' } };
+  const saved = { case: CASE, rule: { purpose: CASE.purpose, ...NO_AMOUNT }, ruleToken: 'token', report: { id: 'R1' } };
   const store = new Map([['holdproof', JSON.stringify(saved)]]);
   const fields = Object.fromEntries(Object.keys(CASE).map((k) => [k, fakeNode('select')]));
   const button = fakeNode('button');

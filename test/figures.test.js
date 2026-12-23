@@ -159,5 +159,5 @@ test('the same words about the money still do', () => {
 
 test('rules stored before this change are no longer read', () => {
   const keys = ruleKeys({ destination: 'FR', purpose: 'study', applicationDate: '2026-12-22', nationality: 'NG', residence: 'QA' });
-  assert.deepEqual(Object.values(keys), ['holdproof:rule:v4:FR:study:2026-12', 'holdproof:rule:v4:FR:study:2026-12:NG:QA']);
+  assert.deepEqual(Object.values(keys), ['holdproof:rule:v5:FR:study:2026-12', 'holdproof:rule:v5:FR:study:2026-12:NG:QA']);
 });

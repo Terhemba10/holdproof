@@ -27,6 +27,8 @@ export default endpoint({
     if (!Number.isFinite(bank) || bank < 0 || bank > 1e12) throw new UserError('Enter the bank balance as a positive number, or leave it empty.');
 
     const { case: input, rule: found } = rule.data;
+    // A rule checked before purposes were kept apart is not used.
+    if (found.purpose !== input.purpose) throw new UserError('The rule check is out of date. Run the readiness check again.', 401);
     // The rule's currency when it has one. Otherwise the user says which: we never guess.
     const given = body.bank !== undefined && body.bank !== '';
     let bankCurrency;

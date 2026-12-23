@@ -190,9 +190,9 @@ test("the browser's saved copy follows the same rules", async () => {
   const values = new Map();
   globalThis.sessionStorage = { getItem: (k) => values.get(k) ?? null, setItem: (k, v) => values.set(k, v) };
   try {
-    save({ case: CASE, rule: { checkedAt: ago(25) }, ruleToken: 't' });
+    save({ case: CASE, rule: { purpose: CASE.purpose, checkedAt: ago(25) }, ruleToken: 't' });
     assert.deepEqual([load().rule, load().ruleToken, load().expired], [null, null, true]);
-    const stored = { checkedAt: ago(7), amount: 1 };
+    const stored = { purpose: CASE.purpose, checkedAt: ago(7), amount: 1 };
     let sent;
     const app = globalThis.fetch;
     const answer = async (response) => {

@@ -75,15 +75,15 @@ test('two readings that settle on one figure are counted once, and a 16 or 17 ye
 
 test('one sentence with the monthly figure and twelve times it gives the yearly total', () => {
   const quote = '11.904 Euro for one year - equivalent to 992 Euro per month';
-  const page = { url: 'https://nairobi.diplo.de/x', title: 't', text: `Proof of funds: ${quote}` };
+  const page = { url: 'https://nairobi.diplo.de/x', title: 'Student visa', text: `Proof of funds: ${quote}` };
   const rule = checkExtraction({ ...reading({ label: 'l', amount: 992, period: 'month', sourceIndex: 0, quote }), currency: 'EUR' }, [page], 'DE', '2027-09-01', 'study');
   assert.deepEqual([rule.found, rule.amount, rule.components[0].months], [true, 11904, 12]);
 });
 
 test('a web page saying the same figure is cited instead of a PDF', () => {
   const quote = 'You must have sufficient funds of EUR 9,000 per year.';
-  const pdf = { url: 'https://www.auswaertiges-amt.de/law.pdf', title: 'pdf', text: quote };
-  const web = { url: 'https://www.auswaertiges-amt.de/visa', title: 'web', text: quote };
+  const pdf = { url: 'https://www.auswaertiges-amt.de/law.pdf', title: 'Student visa (PDF)', text: quote };
+  const web = { url: 'https://www.auswaertiges-amt.de/visa', title: 'Student visa', text: quote };
   const raw = { ...reading({ label: 'l', amount: 9000, period: 'year', sourceIndex: 0, quote }), currency: 'EUR' };
   assert.equal(checkExtraction(raw, [pdf, web], 'DE', '2027-09-01', 'study').components[0].url, web.url);
 });
