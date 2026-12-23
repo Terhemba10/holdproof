@@ -1,4 +1,4 @@
-import { h, api, load, save, loading, fail, empty, money, inCurrency, moment, caseText, refreshSaved, shortAmount, usdValue, notCountedList } from './common.js';
+import { h, api, load, save, loading, fail, empty, money, inCurrency, moment, caseText, refreshSaved, shortAmount, usdValue, notCountedList, networkNotes } from './common.js';
 import { watchWallets, walletProblem } from './wallets.js';
 
 const $ = (id) => document.getElementById(id);
@@ -42,18 +42,20 @@ function renderBalances() {
     ...sources.map(({ source, rates }) =>
       h('article', { class: 'card' },
         h('div', { class: 'row' },
-          h('div', {}, h('h3', {}, `${source.type === 'wallet' ? 'Wallet' : 'Exchange'} ${source.label}`), h('p', { class: 'muted' }, `Read ${moment(source.checkedAt)}.`)),
+          h('div', {}, h('h3', {}, `${source.kind === 'qorechain' ? 'QoreChain wallet' : source.type === 'wallet' ? 'Wallet' : 'Exchange'} ${source.label}`), h('p', { class: 'muted' }, `Read ${moment(source.checkedAt)}.`)),
           h('button', { type: 'button', class: 'button button-second', onclick: () => remove(source.id) }, 'Remove'),
         ),
         assetsTable(source, rates, currency),
+        networkNotes(source),
       ),
     ),
   );
 }
 
-function add({ source, rates, token }) {
-  const sources = (load().sources || []).filter((s) => s.source.id !== source.id);
-  save({ sources: [...sources, { source, rates, token }].slice(-6), report: null });
+function add(...added) {
+  const ids = new Set(added.map((a) => a.source.id));
+  const sources = (load().sources || []).filter((s) => !ids.has(s.source.id));
+  save({ sources: [...sources, ...added].slice(-10), report: null });
   renderBalances();
 }
 
@@ -73,7 +75,8 @@ let pending = null;
 
 async function finish(challenge, signature) {
   loading(walletStatus, 'Signature received. Reading balances…');
-  add(await api('wallet', { challenge, signature }));
+  const { readings, rates } = await api('wallet', { challenge, signature });
+  add(...readings.map((r) => ({ ...r, rates })));
   walletStatus.replaceChildren(h('p', { class: 'notice notice-ok' }, 'Wallet added. See your balances below.'));
 }
 
@@ -140,7 +143,7 @@ function pick(kind, expected) {
   wallets.ask();
   const found = wallets.list(kind);
   if (!found.length) {
-    return problem(`No ${kind === 'evm' ? 'EVM' : 'Solana'} wallet was found in this browser. Install or enable one, or open this page in your wallet app's browser. You can also sign somewhere else below.`, () => pick(kind, expected));
+    return problem(`No ${{ evm: 'EVM', solana: 'Solana', qorechain: 'QoreChain' }[kind]} wallet was found in this browser. Install or enable one, or open this page in your wallet app's browser. You can also sign somewhere else below.`, () => pick(kind, expected));
   }
   if (found.length === 1) return use(found[0], expected);
   choices.replaceChildren(h('p', {}, 'Choose a wallet:'), h('div', { class: 'actions' }, found.map((w) => walletButton(w, expected))));
@@ -148,6 +151,7 @@ function pick(kind, expected) {
 
 $('connect-evm').addEventListener('click', () => pick('evm'));
 $('connect-solana').addEventListener('click', () => pick('solana'));
+$('connect-qorechain').addEventListener('click', () => pick('qorechain'));
 
 // View by address: kept in this page only, never saved with the counted balances.
 const viewStatus = $('view-status');

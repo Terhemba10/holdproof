@@ -51,7 +51,10 @@ export function watchWallets(win = window) {
     return found;
   }
 
-  return { list: (kind) => (kind === 'evm' ? evm() : solana()), ask };
+  const qorechain = () => (win.qorex?.native?.signArbitrary ? [qoreWallet(win.qorex.native)] : []);
+  const kinds = { evm, solana, qorechain };
+
+  return { list: (kind) => kinds[kind](), ask };
 }
 
 const locked = () => Object.assign(new Error('locked'), { walletProblem: 'locked' });
@@ -107,6 +110,30 @@ function legacyWallet(name, provider) {
         async sign(message) {
           const signed = await provider.signMessage(new TextEncoder().encode(message), 'utf8');
           return base64(signed.signature || signed);
+        },
+      };
+    },
+  };
+}
+
+// QoreX signs for its qor1 address through window.qorex.native (Keplr-style).
+const QORE_CHAIN = 'qorechain-vladi';
+function qoreWallet(native) {
+  return {
+    kind: 'qorechain',
+    name: 'QoreX',
+    icon: null,
+    async connect() {
+      await native.enable(QORE_CHAIN);
+      const key = await native.getKey(QORE_CHAIN);
+      if (!key?.bech32Address) throw locked();
+      return {
+        addresses: [key.bech32Address],
+        async sign(message, address) {
+          const signed = await native.signArbitrary(QORE_CHAIN, address, message);
+          const classical = signed.classical || { keyType: key.algo, publicKey: signed.pub_key?.value, signature: signed.signature };
+          // Only the classical half is sent: it is what proves control of the account's key.
+          return JSON.stringify({ keyType: classical.keyType, publicKey: classical.publicKey, signature: classical.signature });
         },
       };
     },

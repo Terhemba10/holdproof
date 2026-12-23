@@ -44,6 +44,14 @@ export function notCountedList({ notCounted = [], unlisted = 0 }) {
   return box;
 }
 
+/** Which networks were read. A failure is said, never shown as an empty balance. */
+export function networkNotes({ checked = [], failed = [] }) {
+  return [
+    checked.length ? h('p', { class: 'muted' }, `Networks checked: ${checked.join(', ')}.`) : null,
+    failed.length ? h('p', { class: 'notice notice-error', role: 'status' }, `Could not be read: ${failed.join(', ')}. Anything held there is not in the total.`) : null,
+  ];
+}
+
 export const link = (url, text) =>
   /^https:\/\//.test(url) ? h('a', { href: url, target: '_blank', rel: 'noopener noreferrer' }, text || url) : h('span', {}, text || url);
 

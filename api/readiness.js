@@ -13,7 +13,7 @@ export default endpoint({
   async handler(body) {
     const rule = verify('rule', body.ruleToken);
     if (!rule.ok) throw new UserError('The rule check is out of date. Run the readiness check again.', 401);
-    const tokens = Array.isArray(body.balanceTokens) ? body.balanceTokens.slice(0, 6) : [];
+    const tokens = Array.isArray(body.balanceTokens) ? body.balanceTokens.slice(0, 10) : [];
     const sources = new Map();
     for (const token of tokens) {
       const checked = verify('balance', token);

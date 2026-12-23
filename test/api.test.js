@@ -97,7 +97,7 @@ test('rule, wallet, exchange, readiness report and verification', async () => {
   assert.match(challenge.data.message, /Expires:/);
   const wallet = await post('wallet', { challenge: challenge.data.challenge, signature: personalSign(challenge.data.message) });
   assert.equal(wallet.status, 200);
-  assert.equal(wallet.data.source.totalUsd, 30000);
+  assert.equal(wallet.data.readings[0].source.totalUsd, 30000);
 
   const exchange = await post('exchange', { connectionId: 'binance', consent: true, fields: { apiKey: 'k-SECRET-1', apiSecret: 'k-SECRET-2' } });
   assert.equal(exchange.status, 200);
@@ -106,7 +106,7 @@ test('rule, wallet, exchange, readiness report and verification', async () => {
 
   const made = await post('readiness', {
     ruleToken: rule.data.ruleToken,
-    balanceTokens: [wallet.data.token, wallet.data.token, exchange.data.token],
+    balanceTokens: [wallet.data.readings[0].token, wallet.data.readings[0].token, exchange.data.token],
     bank: '1000',
     cryptoUsd: 999999999, // ignored: balances only come from signed tokens
   });

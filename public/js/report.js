@@ -1,4 +1,4 @@
-import { h, load, empty, money, day, moment, caseText, facts, ruleDetails, supportLine, shortAmount, usdValue, notCountedList } from './common.js';
+import { h, load, empty, money, day, moment, caseText, facts, ruleDetails, supportLine, shortAmount, usdValue, notCountedList, networkNotes } from './common.js';
 
 const target = document.getElementById('report');
 const { report } = load();
@@ -73,7 +73,7 @@ function render() {
       h('section', {}, h('h2', {}, 'Holdings'),
         report.holdings.map((s) =>
           h('div', {},
-            h('h3', {}, `${s.type === 'wallet' ? 'Wallet (signature checked)' : 'Exchange (read-only key)'} ${s.label}`),
+            h('h3', {}, `${s.kind === 'qorechain' ? 'QoreChain wallet (signature checked)' : s.type === 'wallet' ? 'Wallet (signature checked)' : 'Exchange (read-only key)'} ${s.label}`),
             h('p', { class: 'muted' }, `Read ${moment(s.checkedAt)}.`),
             h('div', { class: 'table-wrap' }, h('table', { class: 'stack' },
               h('thead', {}, h('tr', {}, h('th', {}, 'Asset'), h('th', { class: 'num' }, 'Amount'), h('th', { class: 'num' }, 'USD'))),
@@ -81,6 +81,7 @@ function render() {
               h('tfoot', {}, h('tr', {}, h('th', { colspan: '2' }, 'Total'), h('td', { class: 'num', 'data-label': 'USD' }, money(s.totalUsd, 'USD')))),
             )),
             notCountedList(s),
+            networkNotes(s),
           ),
         ),
         currency && report.result.crypto !== undefined ? h('p', {}, `All crypto in ${currency}: ${money(report.result.crypto, currency)} (${['QAR', 'OMR', 'JOD'].includes(currency) ? 'official fixed peg to the US dollar' : 'CoinStats exchange rate'}).`) : null,
