@@ -129,7 +129,7 @@ test('the reason says what actually happened', () => {
   const reason = (rule, verdict, totalUsd = 10, bank = 0) => noResultReason({ rule, result: { verdict, bank, currency: 'GBP' }, totalUsd });
   assert.equal(reason({ partial: true }, 'no_rule'), 'The official page does not say how many months to show');
   assert.equal(reason({ noFixedAmount: {} }, 'no_rule'), 'The official page sets no fixed amount');
-  assert.equal(reason({ saved: { income: true } }, 'no_rule'), 'This rule is about yearly income, not savings');
+  assert.equal(reason({ saved: { income: true } }, 'no_rule'), 'This is an income requirement, not a savings amount');
   assert.equal(reason({}, 'no_rate', 0), 'No balances added');
   assert.equal(reason({}, 'no_rate'), 'No exchange rate for GBP');
   assert.equal(reason({}, 'ready'), null);

@@ -61,7 +61,10 @@ test('each of the six purposes shows its own figure and none of the others', asy
       const amount = Number(sentence.match(/10,00\d/)[0].replace(',', ''));
       const page = { url: 'https://immi.homeaffairs.gov.au/page', title, text: sentence };
       const rule = await run(purpose, [page], reading(amount, sentence));
-      assert.equal(rule.found, purpose === about, `${about} figure in a ${purpose} check`);
+      // A salary or an income is shown for its own purpose, but flagged and given no total.
+      const income = ['work', 'rent', 'sponsorship'].includes(about);
+      assert.equal(rule.found, purpose === about && !income, `${about} figure in a ${purpose} check`);
+      assert.equal(rule.income === true, purpose === about && income, `${about} income flag in a ${purpose} check`);
     }
   }
 });

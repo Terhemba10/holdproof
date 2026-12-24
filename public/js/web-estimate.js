@@ -105,7 +105,7 @@ export function webEstimateCard(input) {
 
   return h('section', { class: 'card estimate' },
     h('h2', {}, 'Estimate from web search, not an official requirement'),
-    h('p', { class: 'muted' }, 'A planning range for your city and dates. The official money rule is above and is separate.'),
+    h('p', { class: 'muted' }, 'A planning range for your city and dates. It is separate from the official money rule.'),
     h('form', { onsubmit: submit },
       h('div', { class: 'fields' }, field('City', city), field('Start date', start), field(visit ? 'Number of nights' : 'Number of months', length)),
       h('p', { class: 'actions' }, button)),

@@ -1,4 +1,5 @@
-import { h, api, load, save, loading, fail, empty, money, inCurrency, moment, caseText, refreshSaved, shortAmount, usdValue, notCountedList, networkNotes } from './common.js';
+import { h, api, load, save, loading, fail, empty, money, inCurrency, moment, caseText, refreshSaved, shortAmount, usdValue, notCountedList, networkNotes, incomeAmount } from './common.js';
+import { INCOME_NOTE, isIncomeRule } from './reason.js';
 import { watchWallets, walletProblem } from './wallets.js';
 import { EVM } from './chains.js';
 
@@ -10,7 +11,7 @@ function renderCase() {
   const { case: input, rule } = load();
   $('case-summary').replaceChildren(
     input && rule
-      ? h('p', { class: 'notice' }, `${caseText(input)} ${rule.places ? `${rule.places.map((p) => `${p.place}: ${p.total === null ? `${money(p.amount, rule.currency)} a month` : money(p.total, rule.currency)}`).join('. ')}. Use the line that applies to you; the result uses the highest.` : rule.found ? `Required: ${money(rule.amount, rule.currency)}.` : rule.perMonth ? `Monthly figure: ${money(rule.perMonth, rule.currency)}. Number of months not confirmed.` : 'No total could be confirmed.'} `, h('a', { href: '/check' }, 'Change'))
+      ? h('p', { class: 'notice' }, `${caseText(input)} ${isIncomeRule(rule) ? `${incomeAmount(rule)}. ${INCOME_NOTE}.${rule.savingsRoute ? ' A savings route is quoted on the Readiness Check.' : ''}` : rule.places ? `${rule.places.map((p) => `${p.place}: ${p.total === null ? `${money(p.amount, rule.currency)} a month` : money(p.total, rule.currency)}`).join('. ')}. Use the line that applies to you; the result uses the highest.` : rule.found ? `Required: ${money(rule.amount, rule.currency)}.` : rule.perMonth ? `Monthly figure: ${money(rule.perMonth, rule.currency)}. Number of months not confirmed.` : 'No total could be confirmed.'} `, h('a', { href: '/check' }, 'Change'))
       : h('p', { class: 'notice notice-warn' }, 'You have not checked a money rule yet. ', h('a', { href: '/check' }, 'Start with the Readiness Check'), ' so we can compare your balances with it.'),
   );
   $('bank-label').textContent = rule?.currency ? `Money already in your bank, in ${rule.currency} (optional)` : 'Money already in your bank (optional)';

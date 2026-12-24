@@ -1,4 +1,5 @@
 import { noRuleText, forText } from './purposes.js';
+import { INCOME_NOTE, isIncomeRule } from './reason.js';
 import { isExpired, needsRecheck } from './expiry.js';
 import { countryName, PURPOSES } from './countries.js';
 
@@ -229,15 +230,19 @@ export function recheckNote(rule) {
 /** The most recent date the cited page gives for itself. */
 const pageDate = (rule, items) => (rule.saved ? rule.saved.pageDate : items.map((i) => i.updated || i.effective).find(Boolean));
 
+/** An income figure is always named as income. */
+export const incomeAmount = (rule) =>
+  `${money(rule.components[0].amount, rule.currency)} income a ${rule.components[0].period === 'month' ? 'month' : 'year'}`;
+
 /** Amount, who it applies to, source, page date and when it was checked. */
 function ruleSummary(rule) {
   const items = [...(rule.components || []), rule.noFixedAmount].filter((i) => i?.url);
   if (!items.length) return null;
   const per = (p) => (p.total === null ? `${money(p.amount, rule.currency)} a month` : money(p.total, rule.currency));
   let amount = 'Not confirmed';
-  if (rule.places) amount = h('ul', { class: 'places' }, rule.places.map((p) => h('li', {}, `${p.place}: `, h('strong', {}, per(p)))));
+  if (isIncomeRule(rule)) amount = incomeAmount(rule);
+  else if (rule.places) amount = h('ul', { class: 'places' }, rule.places.map((p) => h('li', {}, `${p.place}: `, h('strong', {}, per(p)))));
   else if (rule.found) amount = money(rule.amount, rule.currency);
-  else if (rule.saved?.income) amount = `${money(rule.components[0].amount, rule.currency)} income a year`;
   else if (rule.perMonth) amount = `${money(rule.perMonth, rule.currency)} a month`;
   else if (rule.noFixedAmount) amount = 'No fixed amount';
   const sources = [...new Map(items.map((i) => [i.url, i])).keys()];
@@ -245,7 +250,7 @@ function ruleSummary(rule) {
   const checked = rule.verifiedAt || rule.checkedAt;
   return facts([
     ['Amount', amount],
-    rule.places ? ['Which line', 'Use the one that applies to you. They are not added together; our sum uses the highest.'] : null,
+    rule.places && !isIncomeRule(rule) ? ['Which line', 'Use the one that applies to you. They are not added together; our sum uses the highest.'] : null,
     rule.saved?.asks ? ['Asked instead', rule.saved.asks] : null,
     ['Applies to', rule.saved ? rule.saved.appliesTo : 'One adult applicant with no dependants, for the case above.'],
     ['Source', h('span', { class: 'sources' }, sources.map(sourceLink))],
@@ -260,8 +265,9 @@ export function ruleDetails(rule) {
   if (rule.purpose) parts.splice(1, 0, h('p', { class: 'route' }, forText(rule)));
   if (summary) parts.push(summary);
   if (recheckNote(rule)) parts.push(h('p', { class: 'notice notice-warn', role: 'status' }, recheckNote(rule)));
-  if (rule.saved?.income) {
-    parts.push(h('p', { class: 'notice notice-warn' }, 'This is a yearly income the sponsor must show, not savings, so we do not compare it with your balances.'));
+  if (isIncomeRule(rule)) {
+    parts.push(h('p', { class: 'notice notice-warn' }, `${INCOME_NOTE}. We do not compare it with your balances.`));
+    if (rule.savingsRoute) parts.push(h('h3', {}, 'The official page also gives a savings route'), quoteBlock(rule.savingsRoute));
   } else if (rule.found) {
     if (!summary) parts.push(h('p', { class: 'amount' }, money(rule.amount, rule.currency)));
     if (rule.lowerAmount) parts.push(h('p', {}, `With the lowest figure the pages publish, the total would be ${money(rule.lowerAmount, rule.currency)}.`));

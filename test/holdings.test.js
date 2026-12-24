@@ -152,7 +152,8 @@ test('a failed or refused search, or a changed form, keeps the previous result a
     assert.match(read(output), /You changed the form.*previous result.*Study in Netherlands/s);
     kept();
     await form.listeners.submit({ preventDefault() {} });
-    assert.match(read(output), /5 of 5 free checks.*still saved.*Study in Netherlands.*The money rule/s);
+    assert.match(read(output), /unavailable right now.*5 of 5 free checks.*still saved.*Study in Netherlands/s);
+    assert.doesNotMatch(read(output), /The money rule\b(?! search)/, 'the result for another case is not shown');
     kept();
     fields.destination.value = '';
     await form.listeners.submit({ preventDefault() {} });

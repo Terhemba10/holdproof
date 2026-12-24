@@ -8,13 +8,14 @@ import { recheck } from '../lib/recheck.js';
 import { savedRule } from '../lib/saved.js';
 import { extractMany } from '../lib/tavily.js';
 import { expiryOf, needsRecheck } from '../public/js/expiry.js';
+import { markIncome } from '../public/js/reason.js';
 import { timed } from '../lib/timing.js';
 import { sign } from '../lib/tokens.js';
 
 const clock = (ms) => new Date(ms).toISOString().slice(11, 16);
 
 const TOKEN_SECONDS = 6 * 3600;
-const hasAmount = (rule) => Boolean(rule.found || rule.partial);
+const hasAmount = (rule) => Boolean(rule.found || rule.partial || rule.income);
 const worthKeeping = (rule) => hasAmount(rule) || Boolean(rule.noFixedAmount);
 
 /** A new search. `count` and `uncount` say whose allowance the AI call comes out of. */
@@ -50,7 +51,8 @@ export default endpoint({
     const keys = ruleKeys(input);
     const hit = await readRule(keys);
     const answer = (found, cached) => {
-      const rule = { ...found, expiresAt: new Date(expiryOf(found)).toISOString() };
+      // Answers stored before income rules were told apart are marked here.
+      const rule = { ...markIncome(found), expiresAt: new Date(expiryOf(found)).toISOString() };
       const left = Math.max(1, Math.floor((expiryOf(found) - Date.now()) / 1000));
       return { case: input, rule, cached, ruleToken: sign('rule', { case: input, rule }, Math.min(TOKEN_SECONDS, left)) };
     };
