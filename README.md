@@ -349,7 +349,7 @@ To turn the warm-up on, set `CRON_SECRET` and add `"crons": [{ "path": "/api/war
 - Exchange keys are passed to CoinStats and are not stored or logged by HoldProof.
 - Wallet balances are held in server memory for up to a few minutes to save credits.
 - To count searches, one cookie and a one-way code made from your address are used; counts expire after about a day.
-- Tavily gets your destination, purpose, nationality and application year. Gemini gets your case and the page text. CoinStats gets wallet addresses and exchange keys. Vercel keeps hosting logs.
+- Tavily gets your destination, purpose, nationality and application year. Gemini gets your case and the page text. CoinStats gets wallet addresses and exchange keys. If you ask for a web estimate, Tavily and Gemini also get the city, and Tavily's results are kept for 7 days without anything about you. Vercel keeps hosting logs.
 - Your case and results stay in your browser tab's session storage.
 - **A report link contains the figures. Share it only with people who should see them.**
 
@@ -395,3 +395,17 @@ Where no official money rule is found, the check page shows a "Budget estimate (
 
 - Rents: the server reads the NSW, Victorian, Queensland and South Australian spreadsheets in memory (`lib/rents.js`) and stores only the figures, period, links and date checked (`holdproof:rent:` keys). They are refreshed weekly (`/api/rents`, daily cron). A failed refresh keeps the last figures; figures whose period ended more than a year ago are hidden.
 - Bond rules, visa fees and salary thresholds: `public/js/au-figures.js`, each with its official page and the date checked. These do not refresh by themselves.
+
+## Estimate from web search (every country, all six purposes)
+
+Below the official rule, "Estimate from web search, not an official requirement" gives one range for a city, start date and length of stay. It is not a money rule and nothing passes or fails against it.
+
+1. Up to four Tavily searches run side by side (`lib/estimate.js`). One is limited to official government sites, for visa fees. UK and Australian charges were read by hand from their government pages (`lib/charges.js`), so they are not searched for.
+2. Gemini's light model copies figures with the words around them, four pages at a time (given them all at once it often returned nothing). It does no sums.
+3. Code keeps a figure only if the quote is on the retrieved page, holds the amount, and the city, currency and period match. The range runs from the middle budget price to the middle mid-range price, in one currency. Without a housing price there is no total. Videos, forums, out-of-date pages and government charges quoted by non-government sites are turned down.
+4. A visa fee is shown only if it applies to the nationality and residence given; otherwise the page says to check the official site. A missing item, a single source or sources far apart are shown as "Low confidence".
+5. Figures are kept for 7 days per city, purpose and start year. Limits for new estimates: 6 a day per visitor, 12 per network, 8 for the whole site (`ESTIMATE_DAILY_CAP`); a check with no amount is not counted. The local server raises these for testing.
+
+The free Gemini allowance is the real limit: 500 requests a day for the light model, and one estimate uses 3 to 5.
+
+The checks confirm that a page says a figure, not that the page is right. Results can differ from one new search to the next. Google Search grounding was tried first: the free key was refused (429), and `gemini-2.5-flash` is closed to new users (404).

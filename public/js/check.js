@@ -1,5 +1,6 @@
 import { COUNTRIES, PURPOSES } from './countries.js';
 import { estimateCard } from './estimate.js';
+import { webEstimateCard } from './web-estimate.js';
 import { h, sourceLink, api, load, save, loading, fail, ruleDetails, caseText, progressText, refreshSaved } from './common.js';
 
 const form = document.getElementById('case-form');
@@ -77,6 +78,7 @@ function show({ case: input, rule }, notices = []) {
       h('p', { class: 'actions' }, h('a', { class: 'button', href: '/holdings' }, 'Next: add my holdings')),
     ),
     ...(estimate ? [estimate] : []),
+    webEstimateCard(input),
   );
 }
 

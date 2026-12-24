@@ -83,3 +83,11 @@ export const ASK = {
   sponsorship: ['Later visa charges or instalments', 'Assurance of support bond', 'Health examinations and police certificates', 'Health insurance', 'Living costs of the person you sponsor'],
   residence: ['Skills assessment', 'English test', 'Health examinations and police certificates', 'Migration advice', 'Living costs while you wait'],
 };
+
+export const STUDY_FEES = [{ label: 'Student visa (subclass 500), most students', amount: 2500 }];
+
+// The charge paid later, before a parent visa is granted. Read on the pages named.
+export const PARENT_CHARGES = [
+  { text: 'Parent visa (subclass 103): a second instalment of AUD 2,065 for each person in the application, on top of the first charge of AUD 6,600.', url: FEE_SOURCE.url },
+  { text: 'Contributory Parent visa (subclass 143): from AUD 49,900 over two instalments for one applicant.', url: 'https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/contributory-parent-143' },
+];

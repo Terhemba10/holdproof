@@ -239,3 +239,8 @@ td .badge { display: inline-block; margin: .2rem 0 0 .25rem; font-size: .7rem; }
 .estimate-total { font-size: 1.5rem; font-weight: 700; color: var(--ink); margin-bottom: .25rem; }
 .estimate-source { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
 .route { font-weight: 600; margin-bottom: 0; }
+.estimate-row { border-top: 1px solid var(--line); padding: .9rem 0; }
+.estimate-row h4 { margin: 0; }
+.estimate-row p { margin: .15rem 0; }
+.estimate-amount { font-weight: 700; color: var(--ink); }
+.estimate-fees { border-top: 2px solid var(--line); margin-top: 1rem; padding-top: 1rem; }

@@ -48,6 +48,8 @@ export function createApp() {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   // Only here, so that tests never read your keys.
   loadDotEnv(join(root, '.env'));
+  // Higher estimate limits for testing on this computer. The live site never runs this file.
+  for (const name of ['ESTIMATE_DAILY_CAP', 'ESTIMATE_VISITOR_LIMIT', 'ESTIMATE_NETWORK_LIMIT', 'ESTIMATE_RATE']) process.env[name] ||= '500';
   const port = Number(process.env.PORT) || 3200;
   createApp().listen(port, '127.0.0.1', () => console.log(`HoldProof on http://localhost:${port}`));
 }

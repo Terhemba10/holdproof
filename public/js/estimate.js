@@ -109,7 +109,7 @@ function feePart(purpose) {
 export function estimateCard(input, rule) {
   if (!offersEstimate(input, rule)) return null;
   return h('section', { class: 'card estimate' },
-    h('h2', {}, 'Budget estimate (not an official requirement)'),
+    h('h2', {}, 'Government figures for Australia (not an official requirement)'),
     h('p', { class: 'muted' }, 'A planning figure in Australian dollars. It is not a money rule, nothing passes or fails against it, and it is not compared with your wallet.'),
     ...(input.purpose === 'rent' ? rentPart() : feePart(input.purpose)),
   );
