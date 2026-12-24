@@ -222,7 +222,7 @@ vercel.json  function limits and security headers
 |---|---|
 | `api/rule.js` | Stored answers, re-check, limits, new search |
 | `api/challenge.js`, `api/wallet.js` | Signing message, then balances |
-| `api/exchanges.js`, `api/exchange.js` | Exchange list, then balances |
+| `api/exchange.js` | Exchange list (GET), then balances (POST) |
 | `api/readiness.js`, `api/verify.js` | Build a signed report, check one |
 | `api/warm.js`, `lib/warm.js` | Optional daily pre-research (off) |
 | `lib/rules.js` | Search, AI reading, quote checks, which figure is used, sharing |

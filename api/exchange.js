@@ -15,7 +15,22 @@ export async function exchangeList() {
   return cache.list;
 }
 
-export default endpoint({
+// The list and the connection share one address: Vercel's free plan allows only 12 functions.
+const list = endpoint({
+  method: 'GET',
+  name: 'exchanges',
+  limit: { max: 30, windowMs: 600000 },
+  async handler() {
+    const all = await exchangeList();
+    return {
+      exchanges: all
+        .map((e) => ({ id: e.connectionId, name: e.name, fields: (e.connectionFields || []).map((f) => ({ key: f.key, name: f.name })) }))
+        .sort((a, b) => a.name.localeCompare(b.name, 'en')),
+    };
+  },
+});
+
+const connect = endpoint({
   name: 'exchange',
   limit: { max: 6, windowMs: 600000, globalMax: 30 },
   async handler(body) {
@@ -43,3 +58,5 @@ export default endpoint({
     return { source, rates, token: sign('balance', source, 3600) };
   },
 });
+
+export default (req, res) => (req.method === 'GET' ? list : connect)(req, res);

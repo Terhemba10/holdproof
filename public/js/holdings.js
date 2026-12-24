@@ -271,7 +271,7 @@ const COMMON = ['binance', 'coinbase', 'kraken', 'bybit', 'okx', 'kucoin'];
 
 async function loadExchanges() {
   try {
-    ({ exchanges } = await api('exchanges'));
+    ({ exchanges } = await api('exchange'));
     const option = (e) => h('option', { value: e.id }, e.name);
     const common = exchanges.filter((e) => COMMON.includes(e.id));
     select.replaceChildren(
